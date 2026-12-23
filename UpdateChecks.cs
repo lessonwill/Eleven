@@ -50,6 +50,9 @@ public partial class MainWindow
         AssertDesktop(next.Package==null && ElevenRelease.ApprovedHost(new("https://release-assets.githubusercontent.com/test"))
             && !ElevenRelease.ApprovedHost(new("https://github.com.example.org/")) && !ElevenRelease.ApprovedHost(new("http://github.com/")),
             "Reject untrusted redirects and missing metadata");
+        AssertDesktop(UpdateFiles.CloudTag(0x9000001A) && UpdateFiles.CloudTag(0x9000E01A)
+            && !UpdateFiles.CloudTag(0xA000000C) && !UpdateFiles.CloudTag(0xA0000003) && !UpdateFiles.CloudTag(0),
+            "Allow cloud placeholders and reject symlinks, junctions and unknown tags");
         var bytes="payload"u8.ToArray();
         var hash=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes));
         var zip=new ElevenRelease.Asset(ElevenRelease.ZipName,bytes.Length,hash);

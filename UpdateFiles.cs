@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Security.Cryptography;
+using System.Runtime.InteropServices;
 
 namespace Eleven;
 
@@ -33,9 +34,27 @@ internal sealed class UpdateFiles(string root, Guid id)
         EnsurePlain(Work);
     }
 
+    // WIN32_FIND_DATAW.dwReserved0 contains the tag for a reparse point.
+    [StructLayout(LayoutKind.Explicit,Size=592)]
+    struct FindData
+    {
+        [FieldOffset(36)] public uint Tag;
+    }
+    [DllImport("kernel32.dll",CharSet=CharSet.Unicode,ExactSpelling=true)]
+    static extern IntPtr FindFirstFileW(string path,out FindData data);
+    [DllImport("kernel32.dll")]
+    static extern bool FindClose(IntPtr handle);
+
+    // Allow only IO_REPARSE_TAG_CLOUD and its 15 variants. A synced OneDrive
+    // file can acquire this tag at any time, including during a download.
+    internal static bool CloudTag(uint tag)=>(tag & 0xFFFF0FFFu)==0x9000001Au;
     static void EnsurePlain(string path)
     {
-        if((File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0)throw new InvalidDataException();
+        if((File.GetAttributes(path)&FileAttributes.ReparsePoint)==0)return;
+        var handle=FindFirstFileW(path,out var data);
+        if(handle==new IntPtr(-1))throw new IOException();
+        FindClose(handle);
+        if(!CloudTag(data.Tag))throw new InvalidDataException();
     }
 
     internal static void CheckEntries(ZipArchive zip)
