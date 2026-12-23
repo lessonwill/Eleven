@@ -68,7 +68,8 @@
               Padding="14,8,8,8" Background="{DynamicResource Selected}">
         <DockPanel>
           <Button DockPanel.Dock="Right" x:Name="UpdateLater" Click="DismissUpdate" Margin="5,0,0,0"/>
-          <Button DockPanel.Dock="Right" x:Name="UpdateLink" Click="OpenUpdate" Background="{DynamicResource Primary}" Foreground="White"/>
+          <Button DockPanel.Dock="Right" x:Name="InstallNow" Click="InstallUpdate" Background="{DynamicResource Primary}" Foreground="White"/>
+          <Button DockPanel.Dock="Right" x:Name="UpdateLink" Click="OpenUpdate" Foreground="{DynamicResource Teal}" Margin="0,0,5,0"/>
           <TextBlock x:Name="UpdateMessage" VerticalAlignment="Center" Margin="0,0,8,0"
                      TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource Teal}"/>
         </DockPanel>

@@ -7,6 +7,26 @@ using System.Windows.Controls;
 
 namespace Eleven;
 
+public partial class App
+{
+    static async Task<int> TestReleaseDownload()
+    {
+        var files=new UpdateFiles(Environment.CurrentDirectory,Guid.NewGuid());
+        try
+        {
+            files.Create();
+            using var timeout=new CancellationTokenSource(TimeSpan.FromMinutes(10));
+            var latest=await ElevenRelease.LatestAsync(timeout.Token);
+            await latest.DownloadAsync(files.Archive,null,timeout.Token);
+            files.Prepare(latest.Version,latest.Package!.Zip.Hash);
+            File.WriteAllText("download-check.log",$"Verified {latest.Tag}, SHA-256 {latest.Package.Zip.Hash}, {UpdateFiles.Payload.Length} files");
+            return 0;
+        }
+        catch(Exception ex){File.WriteAllText("download-check.log",ex.GetType().Name+" "+ex.Message);return 1;}
+        finally{files.Cleanup();}
+    }
+}
+
 public partial class MainWindow
 {
     async Task CheckUpdateControls()
@@ -27,6 +47,24 @@ public partial class MainWindow
             && Invalid(()=>ElevenRelease.Parse("{}")) && Invalid(()=>ElevenRelease.Parse("invalid")),
             "Ignore drafts, previews and invalid metadata");
         AssertDesktop(next.Page=="https://github.com/lessonwill/Eleven/releases/tag/"+next.Tag, "Fixed project link");
+        AssertDesktop(next.Package==null && ElevenRelease.ApprovedHost(new("https://release-assets.githubusercontent.com/test"))
+            && !ElevenRelease.ApprovedHost(new("https://github.com.example.org/")) && !ElevenRelease.ApprovedHost(new("http://github.com/")),
+            "Reject untrusted redirects and missing metadata");
+        var bytes="payload"u8.ToArray();
+        var hash=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes));
+        var zip=new ElevenRelease.Asset(ElevenRelease.ZipName,bytes.Length,hash);
+        ElevenRelease.VerifyManifest(hash+"  "+zip.Name+"\r\n",zip);
+        await ElevenRelease.CopyVerified(new MemoryStream(bytes),Stream.Null,zip,null,default);
+        foreach(var bad in new[]{zip with{Hash=new string('0',64)},zip with{Size=6},zip with{Size=8}})
+        {
+            try{await ElevenRelease.CopyVerified(new MemoryStream(bytes),Stream.Null,bad,null,default);throw new Exception("Expected verification failure");}
+            catch(InvalidDataException){ }
+        }
+        AssertDesktop(Invalid(()=>{ElevenRelease.VerifyManifest("bad  "+zip.Name,zip);return next;}),"Reject bad checksum and corrupted, truncated or oversized data");
+        next=ElevenRelease.Parse(JsonSerializer.Serialize(new { tag_name=next.Tag, draft=false, prerelease=false,assets=new[]{
+            new{name=zip.Name,digest="sha256:"+hash,state="uploaded",size=7},
+            new{name="SHA256SUMS.txt",digest="sha256:"+hash,state="uploaded",size=180}}}));
+        AssertDesktop(next.Package?.Zip.Hash==hash,"One-click update available with complete metadata");
 
         var original = fetchRelease;
         var chat = current;
@@ -52,12 +90,14 @@ public partial class MainWindow
             .Single(b=>b.Tag as string==language).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         SetLanguage(SimplifiedChinese);
         AssertDesktop(UpdateMessage.Text.Contains("发现新版本") && check.Content as string=="检查更新"
-            && UpdateLater.Content as string=="稍后" && view.Content as string=="查看新版","Chinese update controls");
+            && UpdateLater.Content as string=="稍后" && view.Content as string=="立即更新" && InstallNow.Content as string=="立即更新","Chinese update controls");
         Checks.Render(Frame,"update-settings-zh.png");
         SetLanguage(English);
         AssertDesktop(UpdateMessage.Text.Contains("is available") && check.Content as string=="Check for updates"
-            && UpdateLater.Content as string=="Later" && view.Content as string=="View release","English update controls");
+            && UpdateLater.Content as string=="Later" && view.Content as string=="Update now" && InstallNow.Content as string=="Update now","English update controls");
         Checks.Render(Frame,"update-settings.png");
+        InstallNow.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        AssertDesktop(!InstallBusy && installError!=null && Prompt.Text=="draft","Unsent draft blocks restart before download");
         SetLanguage(SystemLanguage);
         UpdateLater.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         AssertDesktop(UpdateBanner.Visibility==Visibility.Collapsed && view.Visibility==Visibility.Visible,

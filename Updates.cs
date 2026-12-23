@@ -9,7 +9,7 @@ using System.Windows.Media;
 
 namespace Eleven;
 
-internal sealed record ElevenRelease(Version Version, string Tag)
+internal sealed partial record ElevenRelease(Version Version, string Tag)
 {
     const string Endpoint = "https://api.github.com/repos/lessonwill/Eleven/releases/latest";
     internal static readonly Version Installed = new(typeof(App).Assembly.GetName().Version!.ToString(3));
@@ -48,7 +48,7 @@ internal sealed record ElevenRelease(Version Version, string Tag)
         var match = Regex.Match(tag, @"\A[vV]?([0-9]{1,9}\.[0-9]{1,9}\.[0-9]{1,9})(?:\+[a-zA-Z0-9.-]{1,64})?\z");
         if (!match.Success || !Version.TryParse(match.Groups[1].Value, out var version))
             throw new InvalidDataException();
-        return new(version, tag);
+        return new(version, tag) { Package=ReadPackage(root) };
     }
 }
 
@@ -63,7 +63,8 @@ public partial class MainWindow
 
     internal async Task CheckForUpdatesAsync()
     {
-        if (closing || updateState == UpdateState.Checking) return;
+        if (closing || InstallBusy || updateState == UpdateState.Checking) return;
+        installError=null;
         updateState = UpdateState.Checking;
         PaintUpdates();
         var token = desktopLife.Token;
@@ -100,13 +101,21 @@ public partial class MainWindow
                                    $"Eleven v{latestRelease!.Version} is available. You have v{ElevenRelease.Installed}.");
             UpdateLink.Content = L("查看新版", "View release");
             UpdateLink.ToolTip = latestRelease.Page;
-            UpdateLater.Content = L("稍后", "Later");
+            UpdateLink.Visibility=InstallBusy?Visibility.Collapsed:Visibility.Visible;
+            InstallNow.Content=L("立即更新","Update now");
+            InstallNow.Visibility=CanInstall && !InstallBusy?Visibility.Visible:Visibility.Collapsed;
+            InstallNow.IsEnabled=updateState!=UpdateState.Checking;
+            InstallNow.ToolTip=L("自动下载、校验并安装，然后重启 Eleven","Download, verify, install and restart Eleven");
+            UpdateLater.Content = InstallBusy?L("取消下载","Cancel download"):L("稍后", "Later");
+            UpdateLater.Visibility=updateHandoff?Visibility.Collapsed:Visibility.Visible;
+            if(InstallBusy || installError!=null)UpdateMessage.Text=InstallStatus();
         }
         paintUpdateSettings?.Invoke();
     }
 
     void DismissUpdate(object sender, RoutedEventArgs e)
     {
+        if(InstallBusy){if(!updateHandoff)installing!.Cancel();return;}
         updateDismissed = true;
         PaintUpdates();
     }
@@ -141,7 +150,7 @@ public partial class MainWindow
         var check = new Button { Name="CheckUpdates", Padding=new Thickness(12,7,12,7), VerticalAlignment=VerticalAlignment.Center };
         check.Click += async (_,_) => await CheckForUpdatesAsync();
         var view = new Button { Name="ViewRelease", Margin=new Thickness(0,0,5,0), VerticalAlignment=VerticalAlignment.Center };
-        view.Click += OpenUpdate;
+        view.Click += (s,e)=>{if(CanInstall)InstallUpdate(s,e);else OpenUpdate(s,e);};
         var label = new TextBlock { Text=$"Eleven v{ElevenRelease.Installed}", FontWeight=FontWeights.SemiBold };
         var status = new TextBlock { Name="UpdateStatusText", Margin=new Thickness(0,3,0,0), FontSize=13, TextWrapping=TextWrapping.Wrap };
         var info = new StackPanel { Margin=new Thickness(0,0,8,0), Children={label,status} };
@@ -156,13 +165,14 @@ public partial class MainWindow
         {
             section.BorderBrush = Resource("Edge");
             status.Foreground = latestRelease?.IsNewer == true ? Resource("Teal") : MutedBrush;
-            status.Text = UpdateStatus();
+            status.Text = (InstallBusy || installError!=null)?InstallStatus():UpdateStatus();
             check.Background = Soft;
-            check.IsEnabled = updateState != UpdateState.Checking;
+            check.IsEnabled = !InstallBusy && updateState != UpdateState.Checking;
             check.Content = L("检查更新", "Check for updates");
-            view.Visibility = latestRelease?.IsNewer == true ? Visibility.Visible : Visibility.Collapsed;
-            view.Content = L("查看新版", "View release");
-            view.ToolTip = latestRelease?.Page;
+            view.Visibility = !InstallBusy && latestRelease?.IsNewer == true ? Visibility.Visible : Visibility.Collapsed;
+            view.IsEnabled=updateState!=UpdateState.Checking;
+            view.Content = CanInstall?L("立即更新","Update now"):L("查看新版", "View release");
+            view.ToolTip = CanInstall?InstallNow.ToolTip:latestRelease?.Page;
             view.Foreground = Resource("Teal");
         };
         return section;

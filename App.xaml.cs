@@ -8,6 +8,18 @@ public partial class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        if(e.Args is ["--test-download"])
+        {
+            ShutdownMode=ShutdownMode.OnExplicitShutdown;
+            Shutdown(await TestReleaseDownload());
+            return;
+        }
+        if(e.Args is ["--apply-update"])
+        {
+            ShutdownMode=ShutdownMode.OnExplicitShutdown;
+            Shutdown(await UpdateRunner.RunHelper());
+            return;
+        }
         if(e.Args.Length==1 && e.Args[0] is "--test" or "--test-remote" or "--test-usage" or "--test-commands" or "--test-panels" or "--test-directories" or "--test-parallel" or "--test-desktop" or "--test-startup" or "--test-updates")
         {
             ShutdownMode=ShutdownMode.OnExplicitShutdown;
@@ -21,6 +33,13 @@ public partial class App : Application
         try{prefs=DesktopOptions.Load();}
         catch{prefs=new();reset=true;}
         ApplyLanguage(prefs.Language);
+        var restart=UpdateRunner.RestartFrom(e.Args);
+        if(restart==null && Mutex.TryOpenExisting(UpdateRunner.Gate,out var gate))
+        {
+            gate.Dispose();
+            MessageBox.Show(L("正在更新 Eleven，请稍候。","Eleven is updating. Please wait."),"Eleven");
+            Shutdown();return;
+        }
         mutex=new System.Threading.Mutex(true,@"Local\ElevenRemoteDesktop",out bool first);
         if(!first){MessageBox.Show(L("Eleven 已在运行，请切换到已有窗口。", "Eleven is already running. Switch to the open window."),"Eleven");Shutdown();return;}
         ShutdownMode=ShutdownMode.OnExplicitShutdown;
@@ -28,14 +47,19 @@ public partial class App : Application
         {
             await ConnectionProfile.Load();
             ShutdownMode=ShutdownMode.OnMainWindowClose;
-            var window=new MainWindow{options=prefs};
+            var window=new MainWindow{options=prefs,resumeAfterUpdate=restart?.Chat};
             window.Show();
+            restart?.WindowReady();
             _=window.CheckForUpdatesAsync();
             if(reset)window.Notice.Text=L("已使用默认偏好。","Using default preferences.");
+            if(restart!=null)
+                window.Notice.Text=restart.RolledBack
+                    ? L("更新失败，已恢复之前的版本。","Update failed. The previous version was restored.")
+                    : L("已更新至 ","Updated to ")+"Eleven v"+ElevenRelease.Installed;
         }
         catch(Exception ex)
         {
-            MessageBox.Show(L("无法初始化远程连接。请检查 SSH 别名及本地配置。\n", "Could not connect. Check your SSH alias and local configuration.\n")+ConnectionProfile.FilePath+"\n"+ex.Message,"Eleven");
+            if(restart==null)MessageBox.Show(L("无法初始化远程连接。请检查 SSH 别名及本地配置。\n", "Could not connect. Check your SSH alias and local configuration.\n")+ConnectionProfile.FilePath+"\n"+ex.Message,"Eleven");
             Shutdown(1);
         }
     }

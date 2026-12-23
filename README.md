@@ -42,13 +42,15 @@ Windows 桌面客户端，通过 OpenSSH 使用 Linux 服务器上的 Claude Cod
 
 Eleven 默认跟随 Windows 显示语言。中文系统使用简体中文，其他系统使用英文。点击左上角 **⚙ → 界面语言**，或在聊天框输入 `/settings language`，选择 **跟随系统**、**简体中文** 或 **English**。切换立即生效，按 Esc 返回聊天。偏好保存在本机 `%LOCALAPPDATA%\Eleven\desktop.json`，适用于所有会话。切换语言会保留草稿、附件和聊天原文。Claude CLI 原生面板沿用服务器输出。
 
-## 检查更新
+## 一键更新
 
-从 v1.2.0 起，Eleven 启动后会在后台查询本项目的 [GitHub Releases](https://github.com/lessonwill/Eleven/releases/latest)。发现更高的正式版本时，窗口顶部会显示版本号。点击 **查看新版** 在默认浏览器中打开对应发布页，或点击 **稍后** 收起本次提醒。
+**v1.2.0 及更早版本需要先手动升级一次。** 退出 Eleven，运行新版安装程序，或将便携包解压到可写的文件夹。
 
-在左上角 **⚙ → 桌面设置** 中可以查看当前版本、手动 **检查更新**，也可以重新打开已收起的新版链接。网络不可用时启动检查会静默失败，可在这里重试。检查由 Windows 直接匿名请求 GitHub 公共 API，使用系统网络设置，不经过 11，也不会上传聊天内容或 SSH 配置。
+从 v1.3.0 起，安装版和便携版都能在原目录更新。启动后，Eleven 会在后台检查 [GitHub Releases](https://github.com/lessonwill/Eleven/releases/latest) 上的正式版。发现新版本时，点击 **立即更新** 即可下载、校验、安装并重启。下载期间可取消。也可以点击 **稍后**，再从 **⚙ → 桌面设置 → 检查更新** 重试或查看发布页。
 
-升级前请退出 Eleven。安装版运行新安装程序，便携版解压到新目录。程序不会自动下载或安装文件。使用 v1.1.0 或更早版本时，请先从本页顶部的链接手动升级一次。
+更新前请结束所有任务和交互面板，并发送或清空各会话中的草稿和附件。Eleven 会先保存会话，保存失败时停止更新。重启后回到原会话，保留连接配置、偏好和历史记录。新版启动失败时会尝试恢复旧版。
+
+两个版本使用同一份 ZIP 程序文件，保留安装版的快捷方式和卸载程序。程序通过 Windows 匿名访问 GitHub，核对发布文件大小、GitHub 提供的 SHA-256、`SHA256SUMS.txt` 和程序版本。校验失败时不会安装。发布文件尚未进行数字签名。检查和下载均不经过 SSH 服务器，也不会上传会话或 SSH 配置。
 
 ## 日常使用
 
@@ -183,13 +185,15 @@ Eleven connects a Windows desktop to Claude Code running on a Linux server over 
 
 By default, Eleven follows the Windows display language. Chinese locales use Simplified Chinese and all other locales use English. Open **⚙ → Interface language** or type `/settings language` in the chat. Select **Follow system**, **简体中文** or **English**. Changes take effect immediately. Press Esc to return to the chat. Eleven remembers this choice for all chats in `%LOCALAPPDATA%\Eleven\desktop.json`. Drafts, attachments, message text and native CLI output stay intact.
 
-### Check for updates
+### One-click updates
 
-Starting with v1.2.0, Eleven checks [GitHub Releases](https://github.com/lessonwill/Eleven/releases/latest) in the background at startup. When a newer stable version is available, select **View release** to open its page in your default browser or **Later** to dismiss the banner for this session.
+**If you use v1.2.0 or earlier, upgrade manually once.** Close Eleven, then run the new installer or extract the portable ZIP to a writable folder.
 
-Open **⚙ → Desktop settings** to see your version, select **Check for updates** or reopen a dismissed release link. Startup failures are silent. Retry from settings if GitHub is unavailable. Windows makes an anonymous request to the public GitHub API using the system network settings. The check runs independently of the SSH server and sends no chat content or SSH configuration.
+Starting with v1.3.0, both editions can update in place. Eleven checks [GitHub Releases](https://github.com/lessonwill/Eleven/releases/latest) for stable versions at startup. Select **Update now** to download, verify, install and restart. You can cancel during download or select **Later**. Open **⚙ → Desktop settings → Check for updates** to retry or view the release.
 
-Close Eleven before upgrading. Run the new installer or extract the portable ZIP into a new folder. Eleven does not download or install updates automatically. Users on v1.1.0 or earlier must upgrade manually once using the links at the top of this page.
+Finish active tasks, close interactive panels and send or clear drafts and attachments in every chat first. Eleven saves your chats before restarting and stops the update if saving fails. It reopens the current chat and preserves connection settings, preferences and history. If the new version fails to start, Eleven attempts to restore the previous version.
+
+Both editions use the same ZIP payload. The installed edition keeps its shortcut and uninstaller. Eleven checks file sizes, GitHub's SHA-256 digests, `SHA256SUMS.txt` and the executable version before installation. A failed check blocks installation. Releases are currently unsigned. Windows contacts GitHub anonymously, independently of SSH, without sending chat content or SSH settings.
 
 ### Chat and history
 

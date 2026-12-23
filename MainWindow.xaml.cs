@@ -33,7 +33,13 @@ public partial class MainWindow : Window
             Frame.Margin=new Thickness(max?8:0);
             MaxButton.Content=max?"\uE923":"\uE922";
         };
-        Closing+=(_,_)=>{catalogCancel?.Cancel();if(Interaction.Visibility==Visibility.Visible)active?.Cancel();StopDesktop();Save();};
+        Closing+=(_,e)=>{
+            if(updateHandoff && !updateCommitted){e.Cancel=true;return;}
+            catalogCancel?.Cancel();
+            if(Interaction.Visibility==Visibility.Visible)active?.Cancel();
+            StopDesktop();
+            if(!updateCommitted)Save();
+        };
         PreviewMouseDown+=(_,e)=>{
             if(!Suggestions.IsMouseOver && !Prompt.IsMouseOver)HideSettings();
         };
@@ -43,21 +49,26 @@ public partial class MainWindow : Window
                 if(File.Exists(LogFile)) chats=JsonSerializer.Deserialize<List<Chat>>(File.ReadAllText(LogFile))??[];
             }
             catch(Exception ex){saving=false;Notice.Text=L("无法读取历史，已暂停保存。", "Could not read history. Saving is paused. ")+ex.Message;}
-            SelectChat(new());
+            SelectChat(chats.FirstOrDefault(c=>c.Id==resumeAfterUpdate)??new());
             Check();StartDesktop();
         };
     }
     void Save()
     {
-        if(!saving || !IsLoaded)return;
+        TrySaveHistory();
+    }
+    bool TrySaveHistory()
+    {
+        if(!saving || !IsLoaded)return false;
         try
         {
             Directory.CreateDirectory(Links.DataDir);
             string tmp=LogFile+".new";
             File.WriteAllText(tmp,JsonSerializer.Serialize(chats));
             File.Move(tmp,LogFile,true);
+            return true;
         }
-        catch(Exception ex) {Notice.Text=L("历史未保存。", "History not saved. ")+ex.Message;}
+        catch(Exception ex) {Notice.Text=L("历史未保存。", "History not saved. ")+ex.Message;return false;}
     }
     internal void SelectChat(Chat target)
     {
