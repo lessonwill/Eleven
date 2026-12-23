@@ -29,8 +29,8 @@
   </UserControl.Resources>
   <DockPanel>
     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
-      <Button DockPanel.Dock="Right" Content="刷新" Click="Reload"/>
-      <Button DockPanel.Dock="Right" x:Name="Back" Content="返回差异" Visibility="Collapsed" Click="Compare"/>
+      <Button DockPanel.Dock="Right" Content="{DynamicResource Ui.Refresh}" Click="Reload"/>
+      <Button DockPanel.Dock="Right" x:Name="Back" Content="{DynamicResource Ui.BackToDiff}" Visibility="Collapsed" Click="Compare"/>
       <TextBlock x:Name="Summary" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Teal}"/>
     </DockPanel>
     <TextBlock x:Name="Hint" DockPanel.Dock="Bottom" Margin="0,10,0,0" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource Muted}"/>
@@ -41,10 +41,10 @@
       <DataGrid Grid.Column="2" x:Name="Changes" AutoGenerateColumns="False" HeadersVisibility="Column" CanUserReorderColumns="False"
          CanUserAddRows="False" CanUserSortColumns="False" SelectionUnit="Cell" GridLinesVisibility="Vertical" VerticalGridLinesBrush="{DynamicResource Edge}" Background="{DynamicResource Surface}" RowBackground="{DynamicResource Surface}" IsReadOnly="True" BorderThickness="0" FontFamily="Consolas, Microsoft YaHei UI" FontSize="13" MouseDoubleClick="OpenLine" PreviewKeyDown="KeyLine">
         <DataGrid.Columns>
-          <DataGridTextColumn Width="43" Header="行" Binding="{Binding L}" CellStyle="{StaticResource LeftCell}"/>
+          <DataGridTextColumn Width="43" Header="{DynamicResource Ui.Line}" Binding="{Binding L}" CellStyle="{StaticResource LeftCell}"/>
           <DataGridTextColumn Width="*" Header="HEAD" Binding="{Binding Old}" ElementStyle="{StaticResource Code}" CellStyle="{StaticResource LeftCell}"/>
-          <DataGridTextColumn Width="43" Header="行" Binding="{Binding R}" CellStyle="{StaticResource RightCell}"/>
-          <DataGridTextColumn Width="*" Header="工作区" Binding="{Binding New}" ElementStyle="{StaticResource Code}" CellStyle="{StaticResource RightCell}"/>
+          <DataGridTextColumn Width="43" Header="{DynamicResource Ui.Line}" Binding="{Binding R}" CellStyle="{StaticResource RightCell}"/>
+          <DataGridTextColumn Width="*" Header="{DynamicResource Ui.WorkingTree}" Binding="{Binding New}" ElementStyle="{StaticResource Code}" CellStyle="{StaticResource RightCell}"/>
         </DataGrid.Columns>
       </DataGrid>
       <TextBox Grid.Column="2" x:Name="Full" Visibility="Collapsed" IsReadOnly="True" FontFamily="Consolas, Microsoft YaHei UI" FontSize="14" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Padding="8"/>

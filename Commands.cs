@@ -10,24 +10,28 @@ internal sealed record CommandEntry(string Name,string Description,string Hint,b
     internal static readonly HashSet<string> Panels=new("stats cost usage status help model config permissions skills agents mcp hooks memory output-style theme effort tasks diff sandbox plugin changelog".Split(' '));
     internal static readonly HashSet<string> Local=new("clear new reset copy resume usage settings stats cost cd add-dir rename name export plan diff".Split(' '));
     internal static readonly HashSet<string> Interactive=new("doctor color focus reload-plugins".Split(' '));
-    internal static readonly Dictionary<string,string> Chinese=new()
+    static readonly Dictionary<string,(string Zh,string En)> Descriptions=new()
     {
-        ["stats"]="查看使用统计",["cost"]="查看费用与额度",["cd"]="切换会话目录",["add-dir"]="管理附加目录",
-        ["name"]="重命名当前会话",["export"]="另存为 Markdown、HTML 或 PDF",["plan"]="只读规划，确认后执行",
-        ["usage"]="查看用量与限额，← → 切换设置标签",["context"]="查看当前上下文占用和分类",["help"]="帮助与键盘快捷键",
-        ["status"]="查看版本、账号和当前配置",["model"]="查看或选择模型",["clear"]="新建对话，保留原会话",
-        ["resume"]="浏览并恢复 11 的历史会话",["compact"]="压缩当前对话上下文",["copy"]="复制最近一条回复",
-        ["skills"]="查看可用技能",["permissions"]="查看工具权限规则",["config"]="打开 11 的 Config 标签页",["settings"]="Eleven 当前会话设置",["agents"]="查看智能体",
-        ["mcp"]="查看 MCP 服务器",["memory"]="查看记忆设置",["diff"]="查看代码差异",["effort"]="查看推理强度",
-        ["tasks"]="查看任务",["hooks"]="查看钩子配置",["theme"]="查看终端主题",["rename"]="重命名当前会话"
+        ["stats"]=("查看使用统计", "Show usage statistics"),["cost"]=("查看费用与额度", "View costs and quota"),["cd"]=("切换会话目录", "Change the working directory"),["add-dir"]=("管理附加目录", "Manage extra directories"),
+        ["name"]=("重命名当前会话", "Rename this conversation"),["export"]=("另存为 Markdown、HTML 或 PDF", "Save as Markdown, HTML or PDF"),["plan"]=("只读规划，确认后执行", "Plan in read-only mode and run after approval"),
+        ["usage"]=("查看用量与限额，← → 切换设置标签", "View usage and limits. Use ← → to switch tabs"),["context"]=("查看当前上下文占用和分类", "View context usage and breakdown"),["help"]=("帮助与键盘快捷键", "Help and keyboard shortcuts"),
+        ["status"]=("查看版本、账号和当前配置", "Show version, account and current settings"),["model"]=("查看或选择模型", "View or select a model"),["clear"]=("新建对话，保留原会话", "Start a new chat and keep this one"),
+        ["resume"]=("浏览并恢复 11 的历史会话", "Browse and resume chats on 11"),["compact"]=("压缩当前对话上下文", "Compact this conversation"),["copy"]=("复制最近一条回复", "Copy the last reply"),
+        ["skills"]=("查看可用技能", "View available skills"),["permissions"]=("查看工具权限规则", "Review tool permissions"),["config"]=("打开 11 的 Config 标签页", "Open the Config tab on 11"),["settings"]=("界面语言与会话设置", "Interface language and chat settings"),["agents"]=("查看智能体", "View agents"),
+        ["mcp"]=("查看 MCP 服务器", "View MCP servers"),["memory"]=("查看记忆设置", "View memory settings"),["diff"]=("查看代码差异", "Review code changes"),["effort"]=("查看推理强度", "View reasoning effort"),
+        ["tasks"]=("查看任务", "View tasks"),["hooks"]=("查看钩子配置", "View hook settings"),["theme"]=("查看终端主题", "View the terminal theme"),["rename"]=("重命名当前会话", "Rename this conversation")
     };
     public string Display=>Label+"   "+Summary;
     public string Label=>"/"+Name;
-    public string Badge=>Panels.Contains(Name)?"会话":Local.Contains(Name)?"Eleven":NeedsConsole?"交互":"";
+    public string Badge=>Panels.Contains(Name)?L("会话", "In chat"):Local.Contains(Name)?"Eleven":NeedsConsole?L("交互", "Interactive"):"";
     public bool NeedsConsole=>Terminal || Interactive.Contains(Name);
-    public string Summary=>(Chinese.GetValueOrDefault(Name)??Description)+(Hint.Length>0?"   "+Hint:"");
-    public string Detail=>Label+" "+Hint+"\n"+Description;
-    internal static List<CommandEntry> Initial()=>Chinese.Select(p=>new CommandEntry(p.Key,p.Value,"",false)).ToList();
+    public string Summary=>(Descriptions.TryGetValue(Name,out var d)?L(d.Zh,d.En):Description)+(Hint.Length>0?"   "+Hint:"");
+    public string Detail=>Label+" "+Hint+"\n"+(Description==""?Summary:Description);
+    internal bool Matches(string query)=>Summary.Contains(query,StringComparison.OrdinalIgnoreCase)
+        || Description.Contains(query,StringComparison.OrdinalIgnoreCase)
+        || Descriptions.TryGetValue(Name,out var d) && (d.Zh.Contains(query,StringComparison.OrdinalIgnoreCase)
+            || d.En.Contains(query,StringComparison.OrdinalIgnoreCase));
+    internal static List<CommandEntry> Initial()=>Descriptions.Keys.Select(name=>new CommandEntry(name,"","",false)).ToList();
 }
 internal static partial class Remote
 {
@@ -91,15 +95,15 @@ public partial class MainWindow
             if(c.Name.Equals(query,StringComparison.OrdinalIgnoreCase))return 0;
             if(c.Name.StartsWith(query,StringComparison.OrdinalIgnoreCase))return 1;
             if(c.Name.Contains(query,StringComparison.OrdinalIgnoreCase))return 2;
-            return c.Summary.Contains(query,StringComparison.OrdinalIgnoreCase)?3:4;
+            return c.Matches(query)?3:4;
         }
         var matches=commands.Where(c=>Rank(c)<4).OrderBy(Rank)
             .ThenBy(c=>Array.IndexOf(favorites,c.Name) switch { -1=>999,var n=>n }).ThenBy(c=>c.Name).ToList();
         Choices.ItemsSource=matches;
         Choices.SelectedItem=matches.FirstOrDefault(c=>c.Name==old)??matches.FirstOrDefault();
         if(Choices.SelectedItem!=null)Choices.ScrollIntoView(Choices.SelectedItem);
-        CatalogStatus.Text=loadingCommands?"正在读取 11…":catalogError!=null?"常用命令 · 刷新重试":matches.Count==0?"无匹配命令":$"11   ·   {matches.Count} 项";
-        CatalogStatus.ToolTip=catalogError??"按名称、中文说明或参数搜索";
+        CatalogStatus.Text=loadingCommands?L("正在读取 11…", "Loading from 11…"):catalogError!=null?L("常用命令 · 刷新重试", "Common commands · Refresh to retry"):matches.Count==0?L("无匹配命令", "No matching commands"):L($"11   ·   {matches.Count} 项", $"11   ·   {matches.Count} results");
+        CatalogStatus.ToolTip=catalogError??L("按名称、中文说明或参数搜索", "Search names, descriptions or arguments");
         Suggestions.Visibility=matches.Count>0 || loadingCommands?Visibility.Visible:Visibility.Collapsed;
     }
     void Complete(CommandEntry choice)
@@ -147,14 +151,14 @@ public partial class MainWindow
         var entry=commands.FirstOrDefault(c=>c.Name.Equals(name,StringComparison.OrdinalIgnoreCase));
         if(entry==null && !catalogReady && !name.Contains('.'))
         {
-            if(loadingCommands)Notice.Text="正在读取 11 的命令列表，请稍后发送。";
-            else {Notice.Text="正在重新读取可用命令。";FetchCommands(true);}
+            if(loadingCommands)Notice.Text=L("正在读取 11 的命令列表，请稍后发送。", "Loading commands from 11. Wait a moment before sending.");
+            else {Notice.Text=L("正在重新读取可用命令。", "Refreshing available commands.");FetchCommands(true);}
             return true;
         }
         if(entry==null)return false;
         bool inline=arg.Length==0 && CommandEntry.Panels.Contains(name);
         if(attachments.Count>0 && (inline || CommandEntry.Local.Contains(name)||entry.NeedsConsole))
-        {Notice.Text="此命令不接收附件，请先移除附件。";return true;}
+        {Notice.Text=L("此命令不接收附件，请先移除附件。", "Remove attachments before using this command.");return true;}
         if(name is "clear" or "reset" or "new")
         {
             Prompt.Clear();
@@ -171,14 +175,14 @@ public partial class MainWindow
         {
             int n=arg==""?1:int.TryParse(arg,out var num)?num:0;
             var answer=n<1?null:current.Messages.AsEnumerable().Reverse().Where(m=>m.Answer!="").Skip(n-1).FirstOrDefault();
-            if(answer==null){Notice.Text="没有可复制的回复。";return true;}
-            try{Clipboard.SetText(answer.Answer);Prompt.Clear();Notice.Text="已复制回复。";}catch(Exception ex){Notice.Text=ex.Message;}
+            if(answer==null){Notice.Text=L("没有可复制的回复。", "There is no reply to copy.");return true;}
+            try{Clipboard.SetText(answer.Answer);Prompt.Clear();Notice.Text=L("已复制回复。", "Reply copied.");}catch(Exception ex){Notice.Text=ex.Message;}
             return true;
         }
         if(inline){turn.Panel=name;turn.Question="/"+name;}
         else if(entry.NeedsConsole && name!="usage")
         {
-            if(input.Contains('\n')||input.Contains('\r')){Notice.Text="交互命令请使用单行输入。";return true;}
+            if(input.Contains('\n')||input.Contains('\r')){Notice.Text=L("交互命令请使用单行输入。", "Enter an interactive command on one line.");return true;}
             turn.Panel=name;
         }
         else if(entry.Name!=parts[0])turn.Question=entry.Label+(arg.Length==0?"":" "+arg);

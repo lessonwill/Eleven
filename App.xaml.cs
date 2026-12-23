@@ -12,21 +12,29 @@ public partial class App : Application
         {
             ShutdownMode=ShutdownMode.OnExplicitShutdown;
             Links.ConfigureTestDirectory();
+            ApplyLanguage(SystemLanguage);
             RunChecks(e.Args[0]);
             return;
         }
+        DesktopOptions prefs;
+        bool reset=false;
+        try{prefs=DesktopOptions.Load();}
+        catch{prefs=new();reset=true;}
+        ApplyLanguage(prefs.Language);
         mutex=new System.Threading.Mutex(true,@"Local\ElevenRemoteDesktop",out bool first);
-        if(!first){MessageBox.Show("Eleven 已在运行，请切换到已有窗口。","Eleven");Shutdown();return;}
+        if(!first){MessageBox.Show(L("Eleven 已在运行，请切换到已有窗口。", "Eleven is already running. Switch to the open window."),"Eleven");Shutdown();return;}
         ShutdownMode=ShutdownMode.OnExplicitShutdown;
         try
         {
             await ConnectionProfile.Load();
             ShutdownMode=ShutdownMode.OnMainWindowClose;
-            new MainWindow().Show();
+            var window=new MainWindow{options=prefs};
+            window.Show();
+            if(reset)window.Notice.Text=L("已使用默认偏好。","Using default preferences.");
         }
         catch(Exception ex)
         {
-            MessageBox.Show("无法初始化远程连接。请检查 SSH 别名及本地配置。\n"+ConnectionProfile.FilePath+"\n"+ex.Message,"Eleven");
+            MessageBox.Show(L("无法初始化远程连接。请检查 SSH 别名及本地配置。\n", "Could not connect. Check your SSH alias and local configuration.\n")+ConnectionProfile.FilePath+"\n"+ex.Message,"Eleven");
             Shutdown(1);
         }
     }

@@ -16,10 +16,10 @@ internal sealed class ConnectionProfile
     internal static async Task Load()
     {
         var config=File.Exists(FilePath)
-            ?JsonSerializer.Deserialize<ConnectionProfile>(await File.ReadAllTextAsync(FilePath))??throw new InvalidDataException("配置内容为空。")
+            ?JsonSerializer.Deserialize<ConnectionProfile>(await File.ReadAllTextAsync(FilePath))??throw new InvalidDataException(L("配置内容为空。", "The configuration is empty."))
             :new();
         if(!Regex.IsMatch(config.HostAlias,@"^[a-zA-Z0-9][a-zA-Z0-9_.-]*\z"))
-            throw new InvalidDataException("HostAlias 必须是 OpenSSH 主机别名。");
+            throw new InvalidDataException(L("HostAlias 必须是 OpenSSH 主机别名。", "HostAlias must be an OpenSSH host alias."));
         Current=config;
         if(string.IsNullOrWhiteSpace(config.Home))
         {
@@ -29,12 +29,12 @@ internal sealed class ConnectionProfile
             },timeout.Token);
         }
         config.Home=config.Home.TrimEnd('/');
-        if(!ValidPath(config.Home))throw new InvalidDataException("请指定 Linux 用户主目录的绝对路径。");
+        if(!ValidPath(config.Home))throw new InvalidDataException(L("请指定 Linux 用户主目录的绝对路径。", "Specify the absolute path to your Linux home directory."));
         foreach(var pair in config.Shares)
         {
             if(!ValidPath(pair.Key)||!Regex.IsMatch(pair.Value,@"^\\\\[^\\/:*?""<>|\s]+\\[^\\/:*?""<>|]+(?:\\[^\\/:*?""<>|]+)*\z")||
                pair.Value.Split('\\').Any(p=>p is "." or "..")||pair.Value.Any(char.IsControl))
-                throw new InvalidDataException("请检查 Shares 的 Linux 绝对路径与 Windows UNC 路径。");
+                throw new InvalidDataException(L("请检查 Shares 的 Linux 绝对路径与 Windows UNC 路径。", "Check the absolute Linux paths and Windows UNC paths under Shares."));
         }
     }
     static bool ValidPath(string path)=>path.StartsWith('/') && path.Length>1 && !path.EndsWith('/') &&

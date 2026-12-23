@@ -33,13 +33,13 @@ public partial class DiffViewer:UserControl
     {
         Stop();using var cancel=source=new();
         FileTree.Items.Clear();Changes.ItemsSource=null;Compare(null,null);displayed=null;
-        Summary.Text="正在读取 11 工作区…";Hint.Text=folder;
+        Summary.Text=L("正在读取 11 工作区…", "Reading the working tree on 11…");Hint.Text=folder;
         try
         {
             var data=await Remote.GitChanges(folder,null,cancel.Token);
             if(cancel.IsCancellationRequested)return;
-            Summary.Text=$"{data.Files.Length} 个文件 · {data.Root}";
-            if(data.Files.Length==0){Hint.Text="工作区没有变化。";return;}
+            Summary.Text=L($"{data.Files.Length} 个文件 · {data.Root}", $"Files · {data.Files.Length}   {data.Root}");
+            if(data.Files.Length==0){Hint.Text=L("工作区没有变化。", "No working tree changes.");return;}
             var nodes=new Dictionary<string,TreeViewItem>();
             TreeViewItem? first=null,match=null;
             foreach(var file in data.Files)
@@ -65,8 +65,8 @@ public partial class DiffViewer:UserControl
             chosen.IsSelected=true;chosen.BringIntoView();
             if(selected!=(string)chosen.Tag||displayed==null && source==cancel)await LoadFile((string)chosen.Tag);
         }
-        catch(OperationCanceledException){if(!cancel.IsCancellationRequested)Hint.Text="Git 请求超时。";}
-        catch(Exception ex){if(!cancel.IsCancellationRequested){Summary.Text="未能读取工作区";Hint.Text=ex.Message;}}
+        catch(OperationCanceledException){if(!cancel.IsCancellationRequested)Hint.Text=L("Git 请求超时。", "Git request timed out.");}
+        catch(Exception ex){if(!cancel.IsCancellationRequested){Summary.Text=L("未能读取工作区", "Could not read the working tree");Hint.Text=ex.Message;}}
         finally{if(source==cancel)source=null;}
     }
     async void PickFile(object sender,RoutedPropertyChangedEventArgs<object> e)
@@ -77,7 +77,7 @@ public partial class DiffViewer:UserControl
     {
         Stop();using var cancel=source=new();
         Compare(null,null);displayed=null;Changes.ItemsSource=null;selected=path;
-        Hint.Text="正在对比 "+path;
+        Hint.Text=L("正在对比 ", "Comparing ")+path;
         try
         {
             var data=await Remote.GitChanges(folder,path,cancel.Token);
@@ -85,9 +85,9 @@ public partial class DiffViewer:UserControl
             displayed=data;Changes.ItemsSource=data.Rows;
             Summary.Text=$"{path}      +{data.Rows.Count(r=>r.Inserted)}    −{data.Rows.Count(r=>r.Deleted)}";
             Summary.ToolTip=data.Root+"/"+path;
-            Hint.Text=data.Rows.Length==0?"HEAD 与当前文本相同，可能仅更改了权限、暂存状态或空文件。":"双击左右任一行查看对应版本全文并定位。↵ 表示 CRLF，⟂ 表示文件末尾无换行。";
+            Hint.Text=data.Rows.Length==0?L("HEAD 与当前文本相同，可能仅更改了权限、暂存状态或空文件。", "Same text as HEAD. Permissions, staging or an empty file may have changed."):L("双击左右任一行查看对应版本全文并定位。↵ 表示 CRLF，⟂ 表示文件末尾无换行。", "Double-click a line to open that revision. ↵ marks CRLF and ⟂ a missing final newline.");
         }
-        catch(OperationCanceledException){if(!cancel.IsCancellationRequested)Hint.Text="读取差异超时。";}
+        catch(OperationCanceledException){if(!cancel.IsCancellationRequested)Hint.Text=L("读取差异超时。", "Diff request timed out.");}
         catch(Exception e){if(!cancel.IsCancellationRequested)Hint.Text=e.Message;}
         finally{if(source==cancel)source=null;}
     }
@@ -109,12 +109,12 @@ public partial class DiffViewer:UserControl
             Full.Select(Full.GetCharacterIndexFromLineIndex(line-1),Full.GetLineLength(line-1));
             Full.ScrollToLine(line-1);
         }
-        Hint.Text=$"{selected}   ·   {(after?"工作区":"HEAD")} 第 {line} 行";
+        Hint.Text=$"{selected}   ·   {(after?L("工作区","Working tree"):"HEAD")} "+L($"第 {line} 行", $"Line {line}");
     }
     void Compare(object? sender,RoutedEventArgs? e)
     {
         Full.Visibility=Back.Visibility=Visibility.Collapsed;Changes.Visibility=Visibility.Visible;
-        Hint.Text="双击一行查看该版本全文。";
+        Hint.Text=L("双击一行查看该版本全文。", "Double-click a line to view the full revision.");
     }
     async void Reload(object sender,RoutedEventArgs e)=>await LoadFiles(selected??"");
 }
@@ -123,7 +123,7 @@ public partial class MainWindow
     void ShowChanges(string path)
     {
         var view=new DiffViewer(current.Folder);
-        ShowTool("文件变更 · HEAD 与当前工作区",view,view.Stop);
+        ShowTool(L("文件变更 · HEAD 与当前工作区", "File changes · HEAD vs. working tree"),view,view.Stop);
         _=view.LoadFiles(path);
     }
 }

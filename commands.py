@@ -27,11 +27,11 @@ def cli_screen(folder,mode,width,height,chat=None):
                 time.sleep(.22)
                 screen=tm("capture-pane","-p")
                 if any(t in screen.lower() for t in ("trust this","trust the files","sign in to claude")):
-                    raise RuntimeError("11 的 CLI 正在等待项目授权或登录，未自动确认。")
+                    raise RuntimeError(ui("11 的 CLI 正在等待项目授权或登录，未自动确认。", "The CLI on 11 needs project approval or sign-in. No prompt was accepted automatically."))
                 if "❯" in screen and any(k in screen for k in ("for shortcuts","permission","shift+","Try \"")):
                     yield tm
                     return
-            raise RuntimeError("11 上的 CLI 交互页面未就绪。")
+            raise RuntimeError(ui("11 上的 CLI 交互页面未就绪。", "The interactive CLI on 11 is not ready."))
         finally:
             try:
                 tm("kill-server")
@@ -61,12 +61,12 @@ def session_args(chat):
     model=prefs.get("Model")
     if model:
         if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.:\[\]-]{0,149}",model):
-            raise ValueError("无效模型")
+            raise ValueError(ui("无效模型", "Invalid model"))
         args.extend(["--model",model])
     effort=prefs.get("Effort")
     if effort:
         if effort not in ("low","medium","high","xhigh","max"):
-            raise ValueError("不支持此推理强度")
+            raise ValueError(ui("不支持此推理强度", "Unsupported reasoning effort"))
         args.extend(["--effort",effort])
     settings={}
     if prefs.get("Style"):
@@ -130,7 +130,7 @@ def command_list(x):
         except (OSError,RuntimeError,subprocess.SubprocessError):
             pass
     if not items:
-        raise RuntimeError("未收到 CLI 命令列表，请检查目录或刷新连接。")
+        raise RuntimeError(ui("未收到 CLI 命令列表，请检查目录或刷新连接。", "No CLI commands returned. Check the directory or refresh the connection."))
     return dict(Commands=list(items.values()), Models=models, Styles=styles)
 
 SGR=re.compile(r"\x1b\[([0-9;:]*)m")
@@ -189,7 +189,7 @@ def switch_settings(tm,target=None,key=None):
 def interact(x):
     cmd=x["command"]
     if not re.fullmatch(r"/"+NAME_PATTERN+r"( [^\x00-\x1f\x7f]{0,2048})?",cmd):
-        raise ValueError("请输入单行命令")
+        raise ValueError(ui("请输入单行命令", "Enter a single-line command."))
     # Settings can be taller than the visible viewport. Keep the tab strip in the capture.
     settings=cmd in ("/usage","/status","/config","/cost","/stats","/help")
     height=100 if settings else 28
@@ -198,7 +198,7 @@ def interact(x):
             tm("send-keys","-l",cmd)
             time.sleep(.45)
             if not any(re.fullmatch(r"❯\s*"+re.escape(cmd),s.strip()) for s in tm("capture-pane","-p").splitlines()):
-                raise RuntimeError("未能在当前会话打开命令。")
+                raise RuntimeError(ui("未能在当前会话打开命令。", "Could not open the command in this chat."))
             tm("send-keys","Enter")
             time.sleep(.5)
             if cmd in ("/config","/cost","/stats"):

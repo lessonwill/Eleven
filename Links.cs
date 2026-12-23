@@ -81,7 +81,7 @@ internal static class Links
     }
     public static void Browse(string url)
     {
-        var web=Web(url) ?? throw new IOException("仅支持 HTTP 和 HTTPS 网页。");
+        var web=Web(url) ?? throw new IOException(L("仅支持 HTTP 和 HTTPS 网页。", "Only HTTP and HTTPS links are supported."));
         Process.Start(new ProcessStartInfo(web){UseShellExecute=true});
     }
     public static void OpenDocument(string path,bool directory=false)

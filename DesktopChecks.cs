@@ -50,6 +50,7 @@ public partial class MainWindow
         chats=[example,b];
         sessions=[new(example.Id,example.Folder,example.Title,Now),new(Guid.NewGuid(),Remote.Home,"服务器会话",Now)];
         SelectChat(example);
+        CheckLanguages();
         AssertDesktop(History.Children.Count==3,"Unified history de-duplicates session ID");
         TogglePin(new(b.Id,b.Folder,b.Title,Now));
         var top=(DockPanel)History.Children[0];
@@ -77,16 +78,65 @@ public partial class MainWindow
             File.WriteAllBytes("bin/eleven-sample."+type,bytes);
             var plain=Encoding.UTF8.GetString(bytes);
             AssertDesktop(type switch{"pdf"=>plain.StartsWith("%PDF-1.4")&&plain.Contains("/Type /Page ")&&plain.EndsWith("%%EOF\n"),
-                "html"=>plain.Contains("&lt;script&gt;")&&!plain.Contains("<script>")&&plain.Contains("长文本"),_=>plain.Contains("## 你")&&plain.Contains("分页验证")},"Export "+type);
+                "html"=>plain.Contains("&lt;script&gt;")&&!plain.Contains("<script>")&&plain.Contains("长文本"),_=>plain.Contains(L("## 你","## You"))&&plain.Contains("分页验证")},"Export "+type);
         }
+    }
+    void CheckLanguages()
+    {
+        var zh=System.Globalization.CultureInfo.GetCultureInfo("zh-TW");
+        var en=System.Globalization.CultureInfo.GetCultureInfo("en-GB");
+        var other=System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
+        AssertDesktop(UseChinese(SystemLanguage,zh)&&!UseChinese(SystemLanguage,en)&&!UseChinese(SystemLanguage,other)
+            && UseChinese(SimplifiedChinese,en)&&!UseChinese(English,zh)
+            && JsonSerializer.Deserialize<DesktopOptions>("{}")!.Language==SystemLanguage,"Windows language and manual overrides");
+        var chat=current;
+        var before=JsonSerializer.Serialize(chat);
+        var usage=commands.Single(c=>c.Name=="usage");
+        Prompt.Text="保留草稿 / draft";
+        AddAttachment(new("note.txt","test"u8.ToArray(),""));
+        Appearance.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var box=(StackPanel)((ScrollViewer)ToolContent.Child).Content;
+        var languages=(System.Windows.Controls.Primitives.UniformGrid)box.Children[1];
+        void Choose(string id)
+        {
+            var button=languages.Children.OfType<Button>().Single(b=>b.Tag as string==id);
+            button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            AssertDesktop(options.Language==id&&button.Content.ToString()!.StartsWith("✓"),"Language selection "+id);
+        }
+        Choose(English);
+        AssertDesktop(LocalTab.Content as string=="All"&&ToolHeading.Text=="Desktop settings"&&PlanChip.Content as string=="Plan"
+            &&ModeButton.Content.ToString()!.Contains("Ask before edits")&&PromptHint.Text.Contains("Message Claude")
+            &&usage.Summary.Contains("usage")&&usage.Matches("用量"),"English controls and bilingual command search");
+        Checks.Render(Frame,"settings-en.png");
+        Choose(SimplifiedChinese);
+        AssertDesktop(LocalTab.Content as string=="全部"&&ToolHeading.Text=="桌面设置"&&PlanChip.Content as string=="计划"
+            &&PromptHint.Text.Contains("发消息")&&usage.Summary.Contains("用量")&&usage.Matches("usage"),"Chinese controls and bilingual command search");
+        Checks.Render(Frame,"settings-zh.png");
+        Choose(SystemLanguage);
+        ExitTool();
+        AssertDesktop(current==chat&&JsonSerializer.Serialize(current)==before&&Prompt.Text=="保留草稿 / draft"
+            &&attachments.Single().Name=="note.txt","Language switch preserves chat, draft and attachment");
+        attachments.Clear();ShowAttachments();Prompt.Clear();
+        TestSend("/settings language");
+        AssertDesktop(toolOpen&&ToolHeading.Text==L("桌面设置","Desktop settings"),"Language settings from /settings");
+        ExitTool();
     }
     async Task TestStartup()
     {
         ShowActivated=false;ShowInTaskbar=false;Opacity=0;WindowStartupLocation=WindowStartupLocation.Manual;
         Left=-12000;Top=-12000;
         Show();
-        await Until(()=>IsLoaded && catalogReady && sessions!=null && contexts.ContainsKey(current.Id) && usageText!="—","Loaded services",85);
-        AssertDesktop(Connection.Text.StartsWith("已连接") && UsageChip.Content.ToString()!.Contains("%") && ContextChip.Content.ToString()!.Contains("%"),"Loaded client connects and shows live meters");
+        try { await Until(()=>IsLoaded && catalogReady && sessions!=null && contexts.ContainsKey(current.Id) && usageText!="—","Loaded services",85); }
+        catch(TimeoutException ex) {
+            throw new TimeoutException($"Startup status: connected={Connection.Text}, commands={catalogReady}, history={sessions!=null}, context={contexts.ContainsKey(current.Id)}, usage={usageText!="—"}",ex);
+        }
+        AssertDesktop(Connection.Text.StartsWith(L("已连接","Connected")) && UsageChip.Content.ToString()!.Contains("%") && ContextChip.Content.ToString()!.Contains("%"),"Loaded client connects and shows live meters");
+        SwitchLanguage(English);
+        AssertDesktop(DesktopOptions.Load().Language==English&&Connection.Text.StartsWith("Connected"),"English preference persisted");
+        SwitchLanguage(SimplifiedChinese);
+        AssertDesktop(DesktopOptions.Load().Language==SimplifiedChinese&&Connection.Text.StartsWith("已连接"),"Chinese preference persisted");
+        SwitchLanguage(SystemLanguage);
+        AssertDesktop(DesktopOptions.Load().Language==SystemLanguage,"Follow system persisted");
         var sample=new Chat{Caption="Eleven 本机启动验收",Messages=[new Turn{Question="草稿",Answer="测试内容"}],Pinned=true};
         Remember(sample);SelectChat(sample);Save();
         options.Dark=true;Zoom(.1);ApplyTheme();

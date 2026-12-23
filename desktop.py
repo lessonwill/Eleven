@@ -18,10 +18,10 @@ def desktop_query(x):
         return hits
     folder=Path(x["folder"]).resolve(strict=True)
     if not folder.is_dir():
-        raise ValueError("找不到工作目录")
+        raise ValueError(ui("找不到工作目录", "Working directory not found"))
     if action=="directory":
         if not os.access(folder,os.R_OK|os.X_OK):
-            raise ValueError("没有目录访问权限")
+            raise ValueError(ui("没有目录访问权限", "Permission denied for this directory"))
         return str(folder)
     if action=="files":
         return file_matches(folder,x)
@@ -30,19 +30,19 @@ def desktop_query(x):
     if action=="rename":
         name=x["name"].strip()
         if not name or len(name)>120 or any(ord(c)<32 for c in name):
-            raise ValueError("标题须为 1 到 120 个字符的单行文字")
+            raise ValueError(ui("标题须为 1 到 120 个字符的单行文字", "Enter a single-line title of 1 to 120 characters."))
         sid=str(uuid.UUID(x["session"]))
         args=["--resume" if any(key==sid for key,_ in sessions()) else "--session-id",sid]
         result=local_report(folder,args,"/rename "+name)
         titles=[r["customTitle"] for key,p in sessions() if key==sid for r in records(p,True) if r.get("customTitle")]
         if not titles or titles[-1]!=name:
-            raise ValueError("CLI 未确认新标题。"+result.get("Text","")[:150])
+            raise ValueError(ui("CLI 未确认新标题。", "The CLI did not confirm the new title. ")+result.get("Text","")[:150])
         return name
     if action=="meter":
         if x["usage"]:
             return local_report(folder,["--no-session-persistence"],"/usage")
         return local_report(folder,session_args(x)+["--no-session-persistence"],"/context",x["mode"])
-    raise ValueError("未知请求")
+    raise ValueError(ui("未知请求", "Unknown request"))
 
 def local_report(folder,args,cmd,mode="chat"):
     tools="" if mode=="chat" else "Read,Glob,Grep,Edit,Write" if mode=="review" else "Read,Glob,Grep"
@@ -61,14 +61,14 @@ def local_report(folder,args,cmd,mode="chat"):
             return dict(Text=data.get("model",""),Used=data["total_tokens"],Limit=data["raw_max_tokens"])
         if msg.get("type")=="result" and not msg.get("is_error") and cmd!="/context":
             return dict(Text=msg.get("result",""),Used=0,Limit=0)
-    raise ValueError((p.stderr or "CLI 未返回所需数据")[:250])
+    raise ValueError((p.stderr or ui("CLI 未返回所需数据", "The CLI did not return the requested data."))[:250])
 
 def extra_dirs(prefs):
     dirs=[]
     for value in prefs.get("Directories") or []:
         p=Path(value)
         if not p.is_absolute() or not p.is_dir():
-            raise ValueError("附加目录不可用，请用 /add-dir 移除或重新选择。")
+            raise ValueError(ui("附加目录不可用，请用 /add-dir 移除或重新选择。", "An extra directory is unavailable. Remove or replace it with /add-dir."))
         dirs.append(p.resolve())
     return dirs
 
@@ -109,7 +109,7 @@ def changes(folder,selected):
         p=subprocess.run(["git","--no-pager","-c","core.fsmonitor=false","--literal-pathspecs",*args],
             cwd=folder,capture_output=True,timeout=18)
         if required and p.returncode:
-            raise RuntimeError("无法读取 Git 工作区。"+p.stderr.decode(errors="replace")[:190])
+            raise RuntimeError(ui("无法读取 Git 工作区。", "Could not read the Git working tree. ")+p.stderr.decode(errors="replace")[:190])
         return p.stdout if not p.returncode else None
     root=Path(git("rev-parse","--show-toplevel").decode().rstrip("\n")).resolve()
     folder=root
@@ -119,15 +119,15 @@ def changes(folder,selected):
                                          for s in status.split(b"\0") if s])
     p=root/selected
     if not p.resolve().is_relative_to(root) or p.is_symlink() or ".." in Path(selected).parts or Path(selected).is_absolute():
-        raise ValueError("文件不在工作区内或为符号链接")
+        raise ValueError(ui("文件不在工作区内或为符号链接", "The file is outside the working tree or is a symbolic link."))
     spec="HEAD:"+selected
     size=git("cat-file","-s",spec,required=False)
     if (size and int(size)>2097152) or (p.exists() and (not p.is_file() or p.stat().st_size>2097152)):
-        raise ValueError("仅支持 2 MiB 以内的普通文本文件")
+        raise ValueError(ui("仅支持 2 MiB 以内的普通文本文件", "Only regular text files up to 2 MiB are supported."))
     old=git("cat-file","blob",spec) if size else b""
     new=p.read_bytes() if p.exists() else b""
     if b"\0" in old+new:
-        raise ValueError("二进制文件不提供逐行对比")
+        raise ValueError(ui("二进制文件不提供逐行对比", "Line comparison is unavailable for binary files."))
     before=old.decode("utf-8").splitlines(keepends=True)
     after=new.decode("utf-8").splitlines(keepends=True)
     rows=[]

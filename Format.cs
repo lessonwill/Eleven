@@ -38,8 +38,8 @@ internal sealed class Format(string folder, Action<string> open)
                 item.Click+=(_,_)=>{try{Clipboard.SetText(target);}catch(Exception e){MessageBox.Show(e.Message,"Eleven");}};
                 menu.Items.Add(item);
             }
-            CopyItem("复制 Linux 路径",path);
-            if(Links.Map(path) is string share)CopyItem("复制 Windows 路径",share);
+            CopyItem(L("复制 Linux 路径", "Copy Linux path"),path);
+            if(Links.Map(path) is string share)CopyItem(L("复制 Windows 路径", "Copy Windows path"),share);
             link.ContextMenu=menu;
         }
         link.Click+=(_,_)=>open(raw);
@@ -61,7 +61,7 @@ internal sealed class Format(string folder, Action<string> open)
             while(value.EndsWith(')') && value.Count(c=>c==')')>value.Count(c=>c=='(')) value=value[..^1];
             if(terminal && PickCommand!=null && Regex.IsMatch(value,@"^/[a-zA-Z0-9][a-zA-Z0-9_:-]*$"))
             {
-                var command=new Hyperlink(new Run(value)){Foreground=Brushes.Aquamarine,ToolTip="填入输入框"};
+                var command=new Hyperlink(new Run(value)){Foreground=Brushes.Aquamarine,ToolTip=L("填入输入框", "Insert into message")};
                 command.Click+=(_,_)=>PickCommand(value);
                 dest.Add(command);
             }

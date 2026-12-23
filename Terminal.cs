@@ -108,7 +108,7 @@ internal static class TerminalOutput
         string GridRow(int n)=>n<10?string.Join(" ",cells.Skip(n*10).Take(10)):new string(' ',19);
         var block=new StackPanel();
         block.Children.Add(Screen(string.Join("\n",Enumerable.Range(0,Math.Max(10,lines.Count)).Select(i=>GridRow(i)+"    "+(i<lines.Count?lines[i]:"")))));
-        block.Children.Add(new Expander{Header="查看 CLI 原始明细",Content=Screen(raw),Margin=new Thickness(0,8,0,0)});
+        block.Children.Add(new Expander{Header=L("查看 CLI 原始明细", "View raw CLI details"),Content=Screen(raw),Margin=new Thickness(0,8,0,0)});
         return block;
     }
 }
@@ -118,7 +118,7 @@ internal static partial class Remote
     internal static async Task InlinePipe(Chat chat,string command,Action<string,string[],string> render,
         Action<StreamWriter?> connect,CancellationToken ct)
     {
-        using var p=Process.Start(StartInfo(Command))??throw new IOException("无法启动 OpenSSH");
+        using var p=Process.Start(StartInfo(Command))??throw new IOException(L("无法启动 OpenSSH", "Could not start OpenSSH."));
         using var cancel=ct.Register(()=>Kill(p));
         var error=p.StandardError.ReadToEndAsync();
         try
@@ -130,7 +130,7 @@ internal static partial class Remote
                 if(!line.StartsWith('{'))continue;
                 using var doc=JsonDocument.Parse(line);
                 CheckError(doc.RootElement);
-                if(!Guid.TryParse(Field(doc.RootElement,"Session"),out var sid) || sid!=chat.Id)throw new ServerError("会话 ID 不一致");
+                if(!Guid.TryParse(Field(doc.RootElement,"Session"),out var sid) || sid!=chat.Id)throw new ServerError(L("会话 ID 不一致", "Session ID mismatch"));
                 string frame=Field(doc.RootElement,"Screen");
                 connect(p.StandardInput);
                 var tabs=doc.RootElement.TryGetProperty("Tabs",out var labels)?labels.Deserialize<string[]>():null;

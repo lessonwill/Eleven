@@ -16,7 +16,7 @@ internal static class ChatExport
     {
         foreach(var t in chat.Messages)
         {
-            yield return ("你",t.Question+string.Concat(t.Files.Select(p=>"\n附件  "+p)));
+            yield return (L("你", "You"),t.Question+string.Concat(t.Files.Select(p=>L("\n附件  ", "\nAttachment  ")+p)));
             var answer=t.ContextReport!=null&&string.IsNullOrEmpty(t.Answer)?t.ContextReport.Value.ToString():t.Answer;
             yield return ("Claude"+(t.Model==null?"":" · "+t.Model),answer+
                 string.Concat(t.Decisions.Select(s=>"\n"+s))+(t.Error==null?"":"\n"+t.Error));
@@ -31,9 +31,9 @@ internal static class ChatExport
             foreach(var (speaker,body) in Entries(chat))text.Append("## ").Append(speaker).Append("\n\n").Append(body).Append("\n\n");
             return Encoding.UTF8.GetBytes(text.ToString());
         }
-        if(type!="html")throw new InvalidOperationException("请选择 md、html 或 pdf 格式。");
+        if(type!="html")throw new InvalidOperationException(L("请选择 md、html 或 pdf 格式。", "Choose md, html or pdf."));
         string E(string value)=>WebUtility.HtmlEncode(value);
-        var page=new StringBuilder("<!doctype html><html lang='zh'><meta charset='utf-8'><meta name='viewport' content='width=device-width'><title>"+E(chat.Title)+"</title>"+
+        var page=new StringBuilder("<!doctype html><html lang='"+L("zh-CN","en")+"'><meta charset='utf-8'><meta name='viewport' content='width=device-width'><title>"+E(chat.Title)+"</title>"+
             "<style>body{max-width:820px;margin:5vh auto;padding:24px;font:16px/1.7 system-ui;color:#182e29}h1{font-size:27px}h2{font-size:15px;color:#146955}article{border-top:1px solid #dae4df;padding:14px 0;overflow-wrap:anywhere}div{white-space:pre-wrap}</style><body><h1>"+E(chat.Title)+"</h1>");
         foreach(var (speaker,body) in Entries(chat))page.Append("<article><h2>"+E(speaker)+"</h2><div>"+E(body)+"</div></article>");
         return Encoding.UTF8.GetBytes(page.Append("</body></html>").ToString());
@@ -93,9 +93,9 @@ public partial class MainWindow
 {
     async void ExportChat(string arg)
     {
-        if(current.Messages.Count==0){Notice.Text="当前没有可导出的对话。";return;}
+        if(current.Messages.Count==0){Notice.Text=L("当前没有可导出的对话。", "There is no conversation to export.");return;}
         string title=string.Concat(current.Title.Take(65).Select(c=>Path.GetInvalidFileNameChars().Contains(c)?'_':c)).TrimEnd(' ','.');
-        var chooser=new SaveFileDialog{Title="导出当前对话到 Windows",FileName=title==""?"Eleven":title,
+        var chooser=new SaveFileDialog{Title=L("导出当前对话到 Windows", "Export conversation to Windows"),FileName=title==""?"Eleven":title,
             AddExtension=true,OverwritePrompt=true,Filter="Markdown|*.md|HTML|*.html|PDF|*.pdf",
             FilterIndex=arg.TrimStart('.').ToLowerInvariant() switch{"html"=>2,"pdf"=>3,_=>1}};
         if(chooser.ShowDialog(this)!=true)return;
@@ -103,8 +103,8 @@ public partial class MainWindow
         {
             var data=ChatExport.Build(current,Path.GetExtension(chooser.FileName).TrimStart('.').ToLowerInvariant());
             await File.WriteAllBytesAsync(chooser.FileName,data);
-            Notice.Text="对话已导出至 "+chooser.FileName;
+            Notice.Text=L("对话已导出至 ", "Conversation exported to ")+chooser.FileName;
         }
-        catch(Exception ex){Notice.Text="导出失败。"+ex.Message;}
+        catch(Exception ex){Notice.Text=L("导出失败。", "Export failed. ")+ex.Message;}
     }
 }

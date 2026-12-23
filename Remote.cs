@@ -16,7 +16,7 @@ internal sealed class Chat
     public string? WorkingFolder {get;set;}
     public string? Caption { get; set; }
     public List<Turn> Messages { get; set; } = new();
-    public string Title => Caption ?? Messages.FirstOrDefault()?.Question.ReplaceLineEndings(" ") ?? "新对话";
+    public string Title => Caption ?? Messages.FirstOrDefault()?.Question.ReplaceLineEndings(" ") ?? L("新对话", "New chat");
 }
 
 internal sealed class Turn
@@ -75,7 +75,7 @@ internal static partial class Remote
         Pipe(command,input,s=>{parse(s);return Task.CompletedTask;},token);
     static async Task Pipe(string command, string input, Func<string,Task> parse, CancellationToken token)
     {
-        using var p = Process.Start(StartInfo(command)) ?? throw new IOException("无法启动 Windows OpenSSH");
+        using var p = Process.Start(StartInfo(command)) ?? throw new IOException(L("无法启动 Windows OpenSSH", "Could not start Windows OpenSSH."));
         using var cancel = token.Register(() => Kill(p));
         var stderr = p.StandardError.ReadToEndAsync();
         try
@@ -86,7 +86,7 @@ internal static partial class Remote
             await p.WaitForExitAsync(token);
             token.ThrowIfCancellationRequested();
             string error = (await stderr).Trim();
-            if(p.ExitCode!=0) throw new IOException(error.Length>0 ? error[..Math.Min(error.Length,900)] : $"远程命令结束，退出码 {p.ExitCode}");
+            if(p.ExitCode!=0) throw new IOException(error.Length>0 ? error[..Math.Min(error.Length,900)] : L($"远程命令结束，退出码 {p.ExitCode}", $"Remote command exited with code {p.ExitCode}"));
         }
         finally { Kill(p); }
     }
@@ -97,7 +97,7 @@ internal static partial class Remote
         var token=timeout.Token;
         await Task.Run(()=>Run($"cd -- {Quote(folder)} && timeout 9 {Cli} --version", "", s => { if(s.Contains("Claude Code")) version=s; }, token),token)
             .WaitAsync(TimeSpan.FromSeconds(16));
-        return version!="" ? version : throw new IOException("无法确认 11 上的 Claude Code 版本。");
+        return version!="" ? version : throw new IOException(L("无法确认 11 上的 Claude Code 版本。", "Could not verify the Claude Code version on 11."));
     }
 
     internal static string Field(JsonElement obj,string key) =>
@@ -134,7 +134,7 @@ internal static partial class Remote
                         {
                             partial+=Field(delta,"text");
                             turn.Answer=completed+partial;
-                            progress("正在回复");
+                            progress(L("正在回复", "Responding"));
                         }
                         break;
                     case "assistant" when msg.TryGetProperty("message",out var message) &&
@@ -147,11 +147,11 @@ internal static partial class Remote
                         if(msg.TryGetProperty("context_usage",out var usage) && usage.ValueKind==JsonValueKind.Object &&
                            usage.TryGetProperty("categories",out var list) && list.ValueKind==JsonValueKind.Array)
                             turn.ContextReport=usage.Clone();
-                        string status="正在回复";
+                        string status=L("正在回复", "Responding");
                         foreach (var item in content.EnumerateArray())
                         {
                             if(Field(item,"type")=="text") body.Add(Field(item,"text"));
-                            if(Field(item,"type")=="tool_use") status="正在使用 "+Field(item,"name");
+                            if(Field(item,"type")=="tool_use") status=L("正在使用 ", "Using ")+Field(item,"name");
                         }
                         string text=body.Count==0 ? partial : string.Join("\n\n",body);
                         if(text.Length>0) completed+=text+"\n\n";
@@ -168,7 +168,7 @@ internal static partial class Remote
                             Failure=result.Length>0?result:msg.TryGetProperty("errors",out var errors)?errors.ToString():Field(msg,"subtype");
                         else if (string.IsNullOrWhiteSpace(turn.Answer)) turn.Answer=result;
                         if(msg.TryGetProperty("permission_denials",out var denied) && denied.ValueKind==JsonValueKind.Array && denied.GetArrayLength()>0)
-                            turn.Error="远端未授权部分操作。需要交互确认的请求已拒绝。";
+                            turn.Error=L("远端未授权部分操作。需要交互确认的请求已拒绝。", "The server denied some actions. Requests requiring confirmation were declined.");
                         break;
                 }
             }
@@ -179,7 +179,7 @@ internal static partial class Remote
         using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(15));
         bool folder=false;
         string q=Quote(path);
-        await Run($"if test -d {q}; then echo directory; elif ! test -f {q}; then echo '路径不存在或无权访问' >&2; exit 1; fi", "", s=>folder=s=="directory",timeout.Token);
+        await Run($"if test -d {q}; then echo directory; elif ! test -f {q}; then echo '{L("路径不存在或无权访问", "Path not found or access denied")}' >&2; exit 1; fi", "", s=>folder=s=="directory",timeout.Token);
         return folder;
     }
     public static async Task<byte[]> ReadFile(string path)
@@ -191,7 +191,7 @@ internal static partial class Remote
         await Run($"set -o pipefail; test -f {q} && head -c {limit+1} -- {q} | base64 -w 65536","",
             s=>{if(s.Length>0) data.Append(s);},timeout.Token).ConfigureAwait(false);
         byte[] bytes=Convert.FromBase64String(data.ToString());
-        if(bytes.Length>limit) throw new IOException("文件大于 32 MB，请通过共享目录访问。");
+        if(bytes.Length>limit) throw new IOException(L("文件大于 32 MB，请通过共享目录访问。", "This file exceeds 32 MiB. Open it through a network share."));
         return bytes;
     }
     public static async Task<List<string>> List(string path)

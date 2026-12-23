@@ -34,7 +34,7 @@ internal static class Checks
         var sid=chat.Id;
         window.SelectChat(chat);
         await window.CheckConnection();
-        Check(window.Connection.Text.StartsWith("已连接"),"Windows client SSH status");
+        Check(window.Connection.Text.StartsWith(L("已连接","Connected")),"Windows client SSH status");
         using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(120));
         int turns=0;
         void Open(string command)
@@ -82,7 +82,7 @@ internal static class Checks
             while(window.Interaction.Visibility==Visibility.Visible)await Task.Delay(100,timeout.Token);
             var turn=chat.Messages[^1];
             Check(window.Composer.Visibility==Visibility.Visible && chat.Id==sid && chat.Messages.Count==turns &&
-                turn.Error==null && turn.Answer=="已返回当前会话。" && turn.Screen==null,
+                turn.Error==null && turn.Answer==L("已返回当前会话。","Returned to the current chat.") && turn.Screen==null,
                 "Escape from "+turn.Question+" returns to same chat without saving account or settings screens");
         }
         Open("usage");
@@ -304,7 +304,7 @@ internal static class Checks
         var replay=JsonSerializer.Deserialize<Turn>(JsonSerializer.Serialize(first))!;
         int disconnects=0;
         bool reconnected=false;
-        await Remote.Ask(live,first,"read",s=>{if(s.Contains("已重连"))reconnected=true;},timeout.Token,
+        await Remote.Ask(live,first,"read",s=>{if(s.Contains(L("已重连","Reconnected")))reconnected=true;},timeout.Token,
             testAfterFrame:_=>{if(disconnects++==0)throw new IOException("Test disconnect");});
         Check(reconnected && first.Answer.Trim()=="OK","Reconnected without repeating text");
         Check(live.Resume && first.Answer.Contains("OK"),"First message");

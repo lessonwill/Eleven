@@ -38,7 +38,7 @@ public partial class MainWindow
         int start=Math.Max(0,current.Messages.Count-visible);
         if(start>0)
         {
-            var more=new Button{Content=$"查看更早的消息（还有 {start} 轮）",Foreground=(Brush)FindResource("Teal"),HorizontalAlignment=HorizontalAlignment.Center};
+            var more=new Button{Content=L($"查看更早的消息（还有 {start} 轮）", $"Show earlier messages ({start} turns left)"),Foreground=(Brush)FindResource("Teal"),HorizontalAlignment=HorizontalAlignment.Center};
             more.Click+=(_,_)=>{
                 if(active!=null)return;
                 var oldHeight=Scroller.ExtentHeight;
@@ -55,14 +55,14 @@ public partial class MainWindow
         }
         if(run==null && current.Messages.LastOrDefault()?.Job!=null)
         {
-            var resume=new Button{Content="重新接入 11 上的任务",Background=Primary,Foreground=Brushes.White,HorizontalAlignment=HorizontalAlignment.Center};
+            var resume=new Button{Content=L("重新接入 11 上的任务", "Reconnect to the task on 11"),Background=Primary,Foreground=Brushes.White,HorizontalAlignment=HorizontalAlignment.Center};
             resume.Click+=(_,_)=>ResumeJob();
             Messages.Children.Add(resume);
         }
     }
     void PickFiles(object sender,RoutedEventArgs e)
     {
-        var picker=new OpenFileDialog{Title="选择要发送给 11 的附件",Multiselect=true,CheckFileExists=true};
+        var picker=new OpenFileDialog{Title=L("选择要发送给 11 的附件", "Choose attachments to send to 11"),Multiselect=true,CheckFileExists=true};
         if(picker.ShowDialog(this)==true) AddFiles(picker.FileNames);
     }
     void DragFiles(object sender,DragEventArgs e)
@@ -83,25 +83,25 @@ public partial class MainWindow
             foreach(string path in paths)
             {
                 var file=new FileInfo(path);
-                if(!file.Exists)throw new IOException("请选择文件，暂不支持目录。");
+                if(!file.Exists)throw new IOException(L("请选择文件，暂不支持目录。", "Select files only. Folders are unsupported."));
                 CheckSize(file.Length);
                 string mime=file.Extension.ToLowerInvariant() switch{
                     ".jpg" or ".jpeg"=>"image/jpeg",".png"=>"image/png",".gif"=>"image/gif",".webp"=>"image/webp",_=>""};
                 AddAttachment(new(file.Name,File.ReadAllBytes(path),mime));
             }
         }
-        catch(Exception ex){Notice.Text="添加失败。"+ex.Message;}
+        catch(Exception ex){Notice.Text=L("添加失败。", "Could not attach file. ")+ex.Message;}
     }
     void CheckSize(long size)
     {
         if(attachments.Count>=10 || size+attachments.Sum(a=>(long)a.Data.Length)>32*1024*1024)
-            throw new IOException("每次最多 10 个附件，合计不超过 32 MiB。");
+            throw new IOException(L("每次最多 10 个附件，合计不超过 32 MiB。", "Attach up to 10 files totaling 32 MiB per message."));
     }
     internal void AddAttachment(Attachment a)
     {
         CheckSize(a.Data.Length);
         if(a.Mime!="" && a.Data.Length>5*1024*1024)
-            throw new IOException("单张图片不超过 5 MiB。");
+            throw new IOException(L("单张图片不超过 5 MiB。", "Each image must be 5 MiB or smaller."));
         attachments.Add(a);
         ShowAttachments();Prompt.Focus();
     }
@@ -127,7 +127,7 @@ public partial class MainWindow
             }
             row.Children.Add(new TextBlock{Text=file.Name,MaxWidth=140,FontSize=13,TextTrimming=TextTrimming.CharacterEllipsis,VerticalAlignment=VerticalAlignment.Center});
             row.Children.Add(new TextBlock{Text="   ×",FontSize=16,VerticalAlignment=VerticalAlignment.Center});
-            var chip=new Button{Content=row,ToolTip=file.Name+" · "+Math.Ceiling(file.Data.Length/1024d)+" KiB\n点击移除 · 发送时上传到 11",Padding=new Thickness(9,4,9,4),
+            var chip=new Button{Content=row,ToolTip=file.Name+" · "+Math.Ceiling(file.Data.Length/1024d)+L(" KiB\n点击移除 · 发送时上传到 11", " KiB\nClick to remove. Files upload to 11 when you send."),Padding=new Thickness(9,4,9,4),
                 Background=Soft,Margin=new Thickness(2)};
             chip.Click+=(_,_)=>{attachments.Remove(file);ShowAttachments();};
             Chips.Children.Add(chip);
@@ -138,7 +138,7 @@ public partial class MainWindow
         using var data=new MemoryStream();
         var encoder=new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(bitmap));encoder.Save(data);
-        return new Attachment("截图-"+DateTime.Now.ToString("yyyyMMdd-HHmmssfff")+".png",data.ToArray(),"image/png");
+        return new Attachment(L("截图-", "Screenshot-")+DateTime.Now.ToString("yyyyMMdd-HHmmssfff")+".png",data.ToArray(),"image/png");
     }
     void PasteAttachment(KeyEventArgs e)
     {
@@ -154,25 +154,25 @@ public partial class MainWindow
                 e.Handled=true;AddAttachment(FromBitmap(bitmap));
             }
         }
-        catch(Exception ex){e.Handled=true;Notice.Text="粘贴失败。"+ex.Message;}
+        catch(Exception ex){e.Handled=true;Notice.Text=L("粘贴失败。", "Paste failed. ")+ex.Message;}
     }
     internal Window ApprovalDialog(Review review)
     {
-        var win=new Window{Title="Eleven · 代码修改审批",Width=830,Height=620,MinWidth=550,MinHeight=360,WindowStartupLocation=WindowStartupLocation.CenterOwner,FontFamily=FontFamily,FontSize=14,Background=Background,Foreground=InkBrush};
+        var win=new Window{Title=L("Eleven · 代码修改审批", "Eleven · Review file changes"),Width=830,Height=620,MinWidth=550,MinHeight=360,WindowStartupLocation=WindowStartupLocation.CenterOwner,FontFamily=FontFamily,FontSize=14,Background=Background,Foreground=InkBrush};
         var box=new DockPanel{Margin=new Thickness(22),Background=Background};
         var header=new StackPanel{Margin=new Thickness(0,0,0,15)};
-        header.Children.Add(new TextBlock{Text=review.Tool=="Write"?"创建或覆盖文件":"修改文件",FontSize=22,FontWeight=FontWeights.SemiBold});
+        header.Children.Add(new TextBlock{Text=review.Tool=="Write"?L("创建或覆盖文件", "Create or overwrite file"):L("修改文件", "Edit file"),FontSize=22,FontWeight=FontWeights.SemiBold});
         header.Children.Add(new TextBox{Text=review.Path,IsReadOnly=true,Background=Brushes.Transparent,BorderThickness=new Thickness(0),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,7,0,3),Foreground=(Brush)FindResource("Teal")});
-        header.Children.Add(new TextBlock{Text="只有同意后，Claude 才能在 11 写入这次修改。关闭窗口视为拒绝。",Foreground=(Brush)FindResource("Muted")});
+        header.Children.Add(new TextBlock{TextWrapping=TextWrapping.Wrap,Text=L("只有同意后，Claude 才能在 11 写入这次修改。关闭窗口视为拒绝。", "Claude needs your approval to write this change on 11. Closing this window rejects it."),Foreground=(Brush)FindResource("Muted")});
         DockPanel.SetDock(header,Dock.Top);box.Children.Add(header);
         var buttons=new DockPanel{Margin=new Thickness(0,18,0,0)};
-        var yes=new Button{Content="同意本次修改",Foreground=Brushes.White,Background=Primary,Padding=new Thickness(18,9,18,9)};
-        var no=new Button{Content="拒绝",IsCancel=true,Margin=new Thickness(0,0,12,0),Padding=new Thickness(18,9,18,9)};
+        var yes=new Button{Content=L("同意本次修改", "Approve once"),Foreground=Brushes.White,Background=Primary,Padding=new Thickness(18,9,18,9)};
+        var no=new Button{Content=L("拒绝", "Reject"),IsCancel=true,Margin=new Thickness(0,0,12,0),Padding=new Thickness(18,9,18,9)};
         yes.Click+=(_,_)=>win.DialogResult=true;
         no.Click+=(_,_)=>win.DialogResult=false;
         DockPanel.SetDock(yes,Dock.Right);DockPanel.SetDock(no,Dock.Right);
         buttons.Children.Add(yes);buttons.Children.Add(no);
-        buttons.Children.Add(new TextBlock{Text="−  删除行      +  新增行",VerticalAlignment=VerticalAlignment.Center,Foreground=(Brush)FindResource("Muted")});
+        buttons.Children.Add(new TextBlock{Text=L("−  删除行      +  新增行", "−  Removed      +  Added"),VerticalAlignment=VerticalAlignment.Center,Foreground=(Brush)FindResource("Muted")});
         DockPanel.SetDock(buttons,Dock.Bottom);box.Children.Add(buttons);
         var diff=new ListBox{BorderThickness=new Thickness(1),BorderBrush=Brushes.LightGray,FontFamily=new FontFamily("Consolas, Microsoft YaHei UI"),FontSize=14,
             HorizontalContentAlignment=HorizontalAlignment.Stretch};

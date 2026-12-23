@@ -50,7 +50,7 @@ internal static class UsagePanel
     {
         var canvas=new StackPanel();
         var header=new DockPanel{Margin=new Thickness(0,0,0,10)};
-        var meta=Label(t.TerminalUsage?"11 · 用量快照":"11 · CLI 摘要",false,true);
+        var meta=Label(t.TerminalUsage?L("11 · 用量快照", "11 · Usage snapshot"):L("11 · CLI 摘要", "11 · CLI summary"),false,true);
         meta.FontSize=12;DockPanel.SetDock(meta,Dock.Right);
         header.Children.Add(meta);
         var name=Label("Usage",true);name.Foreground=ColorOf("#95603F");
@@ -93,7 +93,7 @@ internal static class UsagePanel
         var original=new TextBox{Text=t.Answer,FontFamily=Mono,FontSize=13,IsReadOnly=true,AcceptsReturn=true,
             HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,
             MaxHeight=480,Padding=new Thickness(10),Margin=new Thickness(0,8,0,0)};
-        canvas.Children.Add(new Expander{Header="查看原始文本",Content=original,Margin=new Thickness(0,14,0,0),FontSize=13});
+        canvas.Children.Add(new Expander{Header=L("查看原始文本", "View original text"),Content=original,Margin=new Thickness(0,14,0,0),FontSize=13});
         return new Border{Child=canvas,BorderThickness=new Thickness(1),BorderBrush=ColorOf("#DDE3DD"),CornerRadius=new CornerRadius(12),
             Background=ColorOf("#F8FAF7"),Padding=new Thickness(18,14,18,14)};
     }

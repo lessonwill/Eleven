@@ -18,7 +18,7 @@ Windows 桌面客户端，通过 OpenSSH 使用 Linux 服务器上的 Claude Cod
 
 ## 安装与连接
 
-两个版本均自带 .NET 运行时，界面以简体中文为主。官方发布包暂未签名，Windows 可能提示发布者未知。请从本仓库的 Releases 下载，用 PowerShell 运行 `Get-FileHash .\Eleven-Setup-x64.exe -Algorithm SHA256`，与同一版本的 `SHA256SUMS.txt` 核对。便携版请替换为 ZIP 文件名。
+两个版本均自带 .NET 运行时，支持简体中文和英文界面。官方发布包暂未签名，Windows 可能提示发布者未知。请从本仓库的 Releases 下载，用 PowerShell 运行 `Get-FileHash .\Eleven-Setup-x64.exe -Algorithm SHA256`，与同一版本的 `SHA256SUMS.txt` 核对。便携版请替换为 ZIP 文件名。
 
 安装版默认写入 `%LOCALAPPDATA%\Programs\Eleven`。升级或卸载前请退出 Eleven。可在 Windows 设置的“已安装的应用”中卸载，保留用户数据。便携版也使用下文所列的本机数据目录。
 
@@ -37,6 +37,10 @@ Windows 桌面客户端，通过 OpenSSH 使用 Linux 服务器上的 Claude Cod
 5. 默认 SSH 别名为 `11`，未设置主目录时从服务器读取 `$HOME`。如需自定义别名、主目录或 UNC 映射，在 `%LOCALAPPDATA%\Eleven\connection.json` 保存修改后的 [示例配置](connection.example.json)。未配置网络共享时可通过 SSH 访问。配置中只放别名和路径，不要写入密码、令牌或私钥。
 
 文中和界面中的“11”指所配置的服务器。切换服务器前请备份并分开保存本机历史，避免将对话和路径发送到其他主机。以下测试和界面说明基于已验证的 CLI 版本，实际菜单可能因版本而异。
+
+## 界面语言
+
+Eleven 默认跟随 Windows 显示语言。中文系统使用简体中文，其他系统使用英文。点击左上角 **⚙ → 界面语言**，或在聊天框输入 `/settings language`，选择 **跟随系统**、**简体中文** 或 **English**。切换立即生效，按 Esc 返回聊天。偏好保存在本机 `%LOCALAPPDATA%\Eleven\desktop.json`，适用于所有会话。切换语言会保留草稿、附件和聊天原文。Claude CLI 原生面板沿用服务器输出。
 
 ## 日常使用
 
@@ -146,7 +150,7 @@ Eleven 按 [MIT 许可证](LICENSE) 发布，第三方组件保留各自许可�
 
 ## English
 
-Eleven connects a Windows desktop to Claude Code running on a Linux server over OpenSSH. It uses the server’s existing account, proxy, project files and session history. Claude Code runs only on the server. Eleven does not require a permanent server daemon. The desktop interface is primarily in Simplified Chinese. This project is independent of Anthropic.
+Eleven connects a Windows desktop to Claude Code running on a Linux server over OpenSSH. It uses the server’s existing account, proxy, project files and session history. Claude Code runs only on the server. Eleven does not require a permanent server daemon. The desktop interface supports English and Simplified Chinese. This project is independent of Anthropic.
 
 ### Install and connect
 
@@ -167,15 +171,19 @@ Eleven connects a Windows desktop to Claude Code running on a Linux server over 
 
 “11” in the interface refers to the configured server. Back up and separate local history before switching servers to avoid sending a conversation or path to a different host.
 
+### Interface language
+
+By default, Eleven follows the Windows display language. Chinese locales use Simplified Chinese and all other locales use English. Open **⚙ → Interface language** or type `/settings language` in the chat. Select **Follow system**, **简体中文** or **English**. Changes take effect immediately. Press Esc to return to the chat. Eleven remembers this choice for all chats in `%LOCALAPPDATA%\Eleven\desktop.json`. Drafts, attachments, message text and native CLI output stay intact.
+
 ### Chat and history
 
 Choose a trusted working directory with the folder button or enter an absolute path. The non-interactive CLI can skip project trust prompts. The browser shows up to 1,500 non-hidden entries sorted by name.
 
 Press **Enter** to send, **Shift+Enter** for a new line and **Ctrl+N** for a new conversation. **Esc** or Stop requests cancellation. An offline client may be unable to deliver the request.
 
-The **全部** (All) view combines local and remote conversations by session ID. Pin a chat with the star. Search covers titles, paths, IDs and message text. Remote body searches start after a short pause and return matching IDs. Local matches and titles may appear first.
+The **All** (全部) view combines local and remote conversations by session ID. Pin a chat with the star. Search covers titles, paths, IDs and message text. Remote body searches start after a short pause and return matching IDs. Local matches and titles may appear first.
 
-**11 历史** (Server history) reads main sessions from the server’s Claude configuration, usually `~/.claude/projects`. Refresh the index or open a session to load its most recent 16 turns. Scroll up to load older messages. The viewer includes user and assistant text and attachment placeholders, skipping internal reasoning, tool logs and subagent records.
+**On 11** (11 历史) reads main sessions from the server’s Claude configuration, usually `~/.claude/projects`. Refresh the index or open a session to load its most recent 16 turns. Scroll up to load older messages. The viewer includes user and assistant text and attachment placeholders, skipping internal reasoning, tool logs and subagent records.
 
 Browsing leaves remote history unchanged. Sending a new message resumes the original session in its working directory and adds it to local history. Avoid writing to that session from another client at the same time. Missing directories, expired sessions or permissions can prevent resuming. Removing a local entry keeps the remote record.
 
@@ -209,9 +217,9 @@ Type `/` at the start of a message to search commands by name or description. Us
 
 ### Approvals and reconnects
 
-The default **逐次审批** (Approve each change) mode allows Read, Glob, Grep, Write and Edit with shell access disabled. Review the full path and diff before approving one request at a time. Rejecting, closing the window, a 15-minute timeout or a file change during review prevents that write. Edits are limited to UTF-8 text up to 2 MiB inside the working directory. Writes through symlinks are disallowed. CLI and organization rules still apply. Restricted mode may ignore custom user or project settings. Read-only and chat-only modes are also available.
+The default **Ask before edits** (逐次审批) mode allows Read, Glob, Grep, Write and Edit with shell access disabled. Review the full path and diff before approving one request at a time. Rejecting, closing the window, a 15-minute timeout or a file change during review prevents that write. Edits are limited to UTF-8 text up to 2 MiB inside the working directory. Writes through symlinks are disallowed. CLI and organization rules still apply. Restricted mode may ignore custom user or project settings. Read-only and chat-only modes are also available.
 
-A remote Python process hosts the CLI for each turn without opening a listening port. Eleven reconnects by job ID and read offset with a maximum retry interval of 15 seconds. Closing the desktop window can leave work running. Reopen the unfinished local chat and select **重新接入 11 上的任务** to reconnect without resending the prompt. Jobs run for up to two hours. Restarting the server or removing a job prevents recovery.
+A remote Python process hosts the CLI for each turn without opening a listening port. Eleven reconnects by job ID and read offset with a maximum retry interval of 15 seconds. Closing the desktop window can leave work running. Reopen the unfinished local chat and select **Reconnect to the task on 11** to reconnect without resending the prompt. Jobs run for up to two hours. Restarting the server or removing a job prevents recovery.
 
 ### Links, local data and privacy
 

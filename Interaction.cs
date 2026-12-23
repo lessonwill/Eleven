@@ -31,7 +31,7 @@ public partial class MainWindow
         Composer.Visibility=Visibility.Collapsed;
         Side.IsEnabled=false;
         Interaction.Visibility=Visibility.Visible;
-        InteractionTitle.Text=turn.Question+"   ·   正在接入当前会话…";
+        InteractionTitle.Text=turn.Question+L("   ·   正在接入当前会话…", "   ·   Connecting to this chat…");
         Keyboard.Focus(Interaction);
         var keys=panelKeys=Channel.CreateUnbounded<string>();
         bool rendered=false;
@@ -94,8 +94,8 @@ public partial class MainWindow
                     int anchor=Array.FindLastIndex(lines,s=>TerminalOutput.Strip(s).Trim().Replace('\u00a0',' ').EndsWith(" "+turn.Question,StringComparison.Ordinal));
                     if(anchor>=0 && anchor<lines.Length-1)frame=string.Join("\n",lines.Skip(anchor));
                 }
-                InteractionTitle.Text="/"+turn.Panel+"   ·   当前会话   ·   "+
-                    (tabs.Length>0?"点击或 ← → 切换标签，Esc 返回聊天":menu?"用方向键选择，Enter 确认":"按 Enter 提交，按 Esc 返回上一级");
+                InteractionTitle.Text="/"+turn.Panel+L("   ·   当前会话   ·   ", "   ·   Current chat   ·   ")+
+                    (tabs.Length>0?L("点击或 ← → 切换标签，Esc 返回聊天", "Click a tab or press ← → to switch. Esc to return"):menu?L("用方向键选择，Enter 确认", "Use the arrow keys to choose and Enter to confirm"):L("按 Enter 提交，按 Esc 返回上一级", "Enter to submit, Esc to go back"));
                 rendered=true;
                 var screen=TerminalOutput.Screen(frame,format);
                 screen.Focusable=false;
@@ -119,7 +119,7 @@ public partial class MainWindow
             PanelTabs.Children.Clear();
         }
         // Do not duplicate output, configuration screens or credential prompts in local history.
-        turn.Answer=!rendered?"已关闭交互。":"已返回当前会话。";
+        turn.Answer=!rendered?L("已关闭交互。", "Panel closed."):L("已返回当前会话。", "Returned to the current chat.");
     }
     void CloseInteraction(object sender,RoutedEventArgs e)
     {
@@ -152,7 +152,7 @@ public partial class MainWindow
             {
                 var text=Clipboard.GetText();
                 if(ready&&text.Length<=2048&&!text.Any(char.IsControl))panelKeys?.Writer.TryWrite(JsonSerializer.Serialize(new{text}));
-                else InteractionTitle.Text="仅支持粘贴最多 2048 个字符的单行文本。";
+                else InteractionTitle.Text=L("仅支持粘贴最多 2048 个字符的单行文本。", "Paste a single line of up to 2,048 characters.");
             }
             catch(Exception ex){InteractionTitle.Text=ex.Message;}
             return;

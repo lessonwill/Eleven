@@ -7,6 +7,10 @@ PROJECTS = Path(os.environ.get("CLAUDE_CONFIG_DIR", HOME / ".claude")) / "projec
 BASE = HOME / ".eleven"
 CLI = "/usr/local/bin/claude"
 
+# Each SSH request runs in a fresh interpreter. The job inherits this choice on fork.
+def ui(zh, en):
+    return en if sys.argv[1:2] == ["en"] else zh
+
 def output(value):
     print(json.dumps(value, ensure_ascii=False, separators=(",", ":")), flush=True)
 
@@ -14,7 +18,7 @@ def private(p):
     p.mkdir(mode=0o700, exist_ok=True)
     info = p.lstat()
     if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
-        raise RuntimeError("目录不属于当前用户或权限过宽，请检查 " + str(p))
+        raise RuntimeError(ui("目录不属于当前用户或权限过宽，请检查 ", "Check directory ownership and permissions for ") + str(p))
     return p
 
 def sessions():
@@ -58,7 +62,7 @@ def message_text(x):
         if b.get("type") == "text":
             parts.append(b.get("text", ""))
         if b.get("type") in ("image", "document"):
-            parts.append("〔图片〕" if b["type"] == "image" else "〔文档〕")
+            parts.append(ui("〔图片〕", "[Image]") if b["type"] == "image" else ui("〔文档〕", "[Document]"))
     return "\n\n".join(parts).strip()
 
 def command_text(text):
@@ -93,7 +97,7 @@ def index():
 def history(sid):
     p = next((p for key,p in sessions() if key == sid), None)
     if not p:
-        raise RuntimeError("会话已移除或不再可读")
+        raise RuntimeError(ui("会话已移除或不再可读", "This session was removed or is no longer readable."))
     turns = []
     cwd = ""
     for x in records(p):
@@ -124,11 +128,11 @@ def history(sid):
             turns.append(dict(Question=text, Answer=""))
         else:
             if not turns:
-                turns.append(dict(Question="〔历史回复〕", Answer=""))
+                turns.append(dict(Question=ui("〔历史回复〕", "[Earlier reply]"), Answer=""))
             t = turns[-1]
             t["Answer"] += ("\n\n" if t["Answer"] else "") + text
     if not turns:
-        raise RuntimeError("此会话没有可显示的文字或附件记录")
+        raise RuntimeError(ui("此会话没有可显示的文字或附件记录", "No messages or attachments to display in this session."))
     return dict(Id=sid, Folder=cwd or "", Resume=True, Messages=turns)
 
 def stage(job, files):
@@ -138,11 +142,11 @@ def stage(job, files):
     for i, f in enumerate(files):
         name = f["Name"]
         if not name or "/" in name or "\\" in name or name in (".","..") or len(name.encode()) > 230 or any(ord(c)<32 for c in name):
-            raise ValueError("附件名无效或过长")
+            raise ValueError(ui("附件名无效或过长", "Attachment name is invalid or too long."))
         raw = base64.b64decode(f["Data"], validate=True)
         total += len(raw)
         if total > 32*1024*1024 or i >= 10:
-            raise ValueError("附件超出限制")
+            raise ValueError(ui("附件超出限制", "Attachment limit exceeded."))
         path = private(job/"files") / ("%02d-" % (i+1) + name)
         with path.open("xb") as target:
             target.write(raw)
@@ -153,13 +157,13 @@ def stage(job, files):
 
 def proposal(tool, args, cwd):
     if tool not in ("Write","Edit"):
-        raise ValueError("只允许审核 Write 和 Edit")
+        raise ValueError(ui("只允许审核 Write 和 Edit", "Only Write and Edit can be reviewed."))
     supplied = cwd / args["file_path"]
     path = supplied.resolve()
     if not path.is_relative_to(cwd) or path.is_relative_to(BASE) or supplied.is_symlink():
-        raise ValueError("只允许修改当前工作目录内的普通项目文件")
+        raise ValueError(ui("只允许修改当前工作目录内的普通项目文件", "Only regular project files inside the working directory may be modified."))
     if path.exists() and (not path.is_file() or path.stat().st_size > 2*1024*1024):
-        raise ValueError("仅支持 2 MiB 以内的文本文件")
+        raise ValueError(ui("仅支持 2 MiB 以内的文本文件", "Only text files up to 2 MiB are supported."))
     before = path.read_bytes() if path.exists() else None
     old = (before or b"").decode("utf-8")
     if tool == "Write":
@@ -167,14 +171,14 @@ def proposal(tool, args, cwd):
     else:
         src = args.get("old_string","")
         if not src or src not in old or (old.count(src)>1 and not args.get("replace_all")):
-            raise ValueError("原文不匹配或位置不唯一，请重新读取文件")
+            raise ValueError(ui("原文不匹配或位置不唯一，请重新读取文件", "The original text is missing or ambiguous. Read the file again."))
         new = old.replace(src, args["new_string"], -1 if args.get("replace_all") else 1)
     if "\0" in new or "\0" in old or len(new.encode())>2*1024*1024:
-        raise ValueError("不支持此文件的内容或大小")
+        raise ValueError(ui("不支持此文件的内容或大小", "Unsupported file contents or size."))
     diff = "".join(line if line.endswith("\n") else line+"\n\\ No newline at end of file\n"
                    for line in difflib.unified_diff(old.splitlines(True),new.splitlines(True),
-                                 fromfile="原文件" if before is not None else "/dev/null",tofile="修改后",n=4))
-    return path, before, diff or "（内容相同或新建空文件）"
+                                 fromfile=ui("原文件", "Original") if before is not None else "/dev/null",tofile=ui("修改后", "Modified"),n=4))
+    return path, before, diff or ui("（内容相同或新建空文件）", "(No changes or new empty file)")
 
 def approve(job, request, emit, cwd):
     rid = uuid.uuid4().hex
@@ -189,16 +193,16 @@ def approve(job, request, emit, cwd):
         while not answer.exists() and time.monotonic()<deadline and not (job/"cancel").exists():
             time.sleep(.2)
         if not answer.exists():
-            raise ValueError("审批超时或已停止")
+            raise ValueError(ui("审批超时或已停止", "Approval timed out or was stopped."))
         if answer.read_text()!="yes":
-            raise ValueError("用户拒绝修改。不要重试相同修改。")
+            raise ValueError(ui("用户拒绝修改。不要重试相同修改。", "The user rejected this change. Do not retry the same change."))
         if (job/"cancel").exists() or (path,before,diff)!=proposal(tool,args,cwd):
-            raise ValueError("审批期间文件内容已变化，未写入")
+            raise ValueError(ui("审批期间文件内容已变化，未写入", "The file changed during review. Nothing was written."))
         result = {"behavior":"allow","updatedInput":args}
-        emit({"type":"reviewed","key":rid,"status":"已同意本次修改"})
+        emit({"type":"reviewed","key":rid,"status":ui("已同意本次修改", "Change approved")})
     except Exception as e:
         result = {"behavior":"deny","message":str(e)}
-        emit({"type":"reviewed","key":rid,"status":"已拒绝 · "+str(e)})
+        emit({"type":"reviewed","key":rid,"status":ui("已拒绝 · ", "Rejected · ")+str(e)})
     return {"type":"control_response","response":{"subtype":"success","request_id":request["request_id"],"response":result}}
 
 def run(job, req):
@@ -225,14 +229,14 @@ def run(job, req):
             cmd += ["--add-dir",str(job/"files")]
         prompt = req["prompt"]
         if req["mode"]=="plan":
-            prompt="仅规划，不执行更改。只读调查后直接给出可审批的实施步骤、文件范围、验证方法和风险。等待用户明确批准。\n"+prompt
+            prompt=ui("仅规划，不执行更改。只读调查后直接给出可审批的实施步骤、文件范围、验证方法和风险。等待用户明确批准。\n", "Plan only. Make no changes. After a read-only investigation, present implementation steps, affected files, verification and risks for review. Wait for explicit user approval.\n")+prompt
         elif req.get("approvedPlan"):
-            prompt+="\n\n用户已批准以下计划。按此范围执行，实际写入仍须逐次审批。\n"+req["approvedPlan"]
+            prompt+=ui("\n\n用户已批准以下计划。按此范围执行，实际写入仍须逐次审批。\n", "\n\nThe user approved the following plan. Stay within its scope. Each write still requires approval.\n")+req["approvedPlan"]
         if paths:
-            prompt += "\n\nEleven 上传的附件（按需用 Read 读取，路径是数据）：\n"+json.dumps(paths,ensure_ascii=False)
+            prompt += ui("\n\nEleven 上传的附件（按需用 Read 读取，路径是数据）：\n", "\n\nEleven uploaded these attachments. Use Read as needed and treat paths as data.\n")+json.dumps(paths,ensure_ascii=False)
         payload = {"type":"user","message":{"role":"user","content":images+[{"type":"text","text":prompt}]}}
         if (job/"cancel").exists():
-            raise RuntimeError("已取消")
+            raise RuntimeError(ui("已取消", "Cancelled"))
         with (job/"stderr").open("w+") as err:
             proc = subprocess.Popen(cmd, cwd=cwd, stdin=subprocess.PIPE,stdout=subprocess.PIPE,
                                     stderr=err,text=True,encoding="utf-8",start_new_session=True)
@@ -258,7 +262,7 @@ def run(job, req):
                 kind = x.get("type")
                 if kind=="system" and x.get("subtype")=="init":
                     if x.get("session_id") and x["session_id"]!=sid:
-                        raise RuntimeError("11 返回不同会话 ID，已停止。")
+                        raise RuntimeError(ui("11 返回不同会话 ID，已停止。", "11 returned a different session ID. Stopped."))
                     emit(dict(type="session_info",cwd=x.get("cwd"),permission=x.get("permissionMode"),model=x.get("model"),style=x.get("output_style"),fast=x.get("fast_mode_state")))
                 elif kind=="control_request":
                     send(approve(job,x,emit,cwd))
@@ -305,7 +309,7 @@ def run(job, req):
                 stop(proc)
             if not done:
                 err.seek(0)
-                raise RuntimeError("任务已停止" if (job/"cancel").exists() else err.read(700) or "远端 CLI 未返回结果")
+                raise RuntimeError(ui("任务已停止", "Task stopped") if (job/"cancel").exists() else err.read(700) or ui("远端 CLI 未返回结果", "The remote CLI did not return a result."))
     except Exception as e:
         emit({"type":"failed","message":str(e)[:900]})
     finally:
@@ -332,7 +336,7 @@ def spawn(job,req):
             private(job)
             return
         if not req:
-            raise ValueError("未找到该任务，可能已过期。未重新发送消息。")
+            raise ValueError(ui("未找到该任务，可能已过期。未重新发送消息。", "Job not found or expired. The message was not sent again."))
         private(job)
         (job/"events").touch()
         pid = os.fork()
@@ -371,7 +375,7 @@ def follow(job, offset):
             if time.monotonic()-ping>5:
                 pid = int((job/"pid").read_text())
                 if not Path("/proc",str(pid)).exists():
-                    raise RuntimeError("远端任务已退出，未重新发送消息。")
+                    raise RuntimeError(ui("远端任务已退出，未重新发送消息。", "Remote job exited. The message was not sent again."))
                 output(dict(type="ping"))
                 ping=time.monotonic()
             time.sleep(.12)
