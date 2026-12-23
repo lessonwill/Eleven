@@ -1,0 +1,313 @@
+using System.IO;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
+
+namespace Eleven;
+
+public partial class MainWindow : Window
+{
+    static string LogFile=>Path.Combine(Links.DataDir,"history.json");
+    List<Chat> chats=[];
+    Chat current=new();
+
+    int checkNumber;
+    bool saving=true;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        PreviewTextInput+=InteractionText;
+        DataObject.AddPastingHandler(Prompt,ConvertPaste);
+        StateChanged+=(_,_)=>{
+            bool max=WindowState==WindowState.Maximized;
+            Frame.Margin=new Thickness(max?8:0);
+            MaxButton.Content=max?"\uE923":"\uE922";
+        };
+        Closing+=(_,_)=>{catalogCancel?.Cancel();if(Interaction.Visibility==Visibility.Visible)active?.Cancel();StopDesktop();Save();};
+        PreviewMouseDown+=(_,e)=>{
+            if(!Suggestions.IsMouseOver && !Prompt.IsMouseOver)HideSettings();
+        };
+        Loaded+=(_,_)=>{
+            try
+            {
+                if(File.Exists(LogFile)) chats=JsonSerializer.Deserialize<List<Chat>>(File.ReadAllText(LogFile))??[];
+            }
+            catch(Exception ex){saving=false;Notice.Text="无法读取历史，已暂停保存。"+ex.Message;}
+            SelectChat(new());
+            Check();StartDesktop();
+        };
+    }
+    void Save()
+    {
+        if(!saving || !IsLoaded)return;
+        try
+        {
+            Directory.CreateDirectory(Links.DataDir);
+            string tmp=LogFile+".new";
+            File.WriteAllText(tmp,JsonSerializer.Serialize(chats));
+            File.Move(tmp,LogFile,true);
+        }
+        catch(Exception ex) {Notice.Text="历史未保存。"+ex.Message;}
+    }
+    internal void SelectChat(Chat target)
+    {
+        if(inPanel||toolOpen)return;
+        if((current.Messages.Count>0 || chats.Contains(current)) && (attachments.Count>0 || Prompt.Text!=""))
+            drafts[current]=(Prompt.Text,attachments.ToList());
+        else drafts.Remove(current);
+        bool preserve=current.Messages.Count==0 && target.Messages.Count==0;
+        if(running.TryGetValue(current.Id,out var old))old.View=null;
+        current=target;unread.Remove(target.Id);
+        CancelMention();
+        HideSettings();ApplyFocus();RefreshSettings();
+        if(IsLoaded)FetchCommands();
+        if(!preserve){
+            Prompt.Clear();attachments.Clear();
+            if(drafts.TryGetValue(current,out var saved)){Prompt.Text=saved.Item1;attachments.AddRange(saved.Item2);}
+        }
+        ShowAttachments();
+        if(saving) Notice.Text="";
+        visible=16;
+        ShowHistory();
+        Refresh();
+        if(current.Messages.LastOrDefault()?.IsReport==true)
+        {
+            if(current.Messages.Count==1)Scroller.ScrollToTop();
+            else Dispatcher.InvokeAsync(ScrollToUsage,DispatcherPriority.Loaded);
+        }
+        else Scroller.ScrollToEnd();
+        Prompt.Focus();OnSelection();
+    }
+    void ScrollToUsage()
+    {
+        if(current.Messages.LastOrDefault()?.IsReport!=true || Messages.Children.Count<4)return;
+        Scroller.UpdateLayout();
+        var heading=Messages.Children[Messages.Children.Count-4];
+        Scroller.ScrollToVerticalOffset(Math.Max(0,heading.TranslatePoint(new Point(0,0),Messages).Y-10));
+    }
+    void Refresh()
+    {
+        bool empty=current.Messages.Count==0,busy=active!=null || loadingSession;
+        bool pending=current.Messages.LastOrDefault()?.Job!=null;
+        Welcome.Visibility=empty?Visibility.Visible:Visibility.Collapsed;
+        Scroller.Visibility=empty?Visibility.Collapsed:Visibility.Visible;
+        Heading.Text=current.Title;FolderName.Text=current.Folder;
+        FolderButton.IsEnabled=!busy&&!pending;FolderButton.ToolTip=FolderTip();
+        Trash.Visibility=!chats.Contains(current)?Visibility.Collapsed:Visibility.Visible;
+        Trash.IsEnabled=!busy;RefreshSettings();
+        Upload.IsEnabled=!busy&&!pending;
+        Send.IsEnabled=!loadingSession&&(active!=null || current.Folder.StartsWith('/'));
+        Send.Content=active!=null?"\uE71A":pending?"\uE72C":"\uE74A";
+        Send.ToolTip=active!=null?"停止回复":pending?"重新接入":"发送";
+        RefreshFooter();
+        RefreshList();
+    }
+    async void Check()=>await CheckConnection();
+    internal async Task CheckConnection()
+    {
+        int number=++checkNumber;
+        Connection.Text="正在连接 · 11";Dot.Fill=Brushes.DarkGoldenrod;
+        var tick=new DispatcherTimer{Interval=TimeSpan.FromSeconds(1)};
+        int elapsed=0;
+        tick.Tick+=(_,_)=>{if(number==checkNumber)Connection.Text=$"连接 11 · {++elapsed} 秒";};
+        tick.Start();
+        try
+        {
+            string version=await Remote.Check(current.Folder);
+            if(number!=checkNumber)return;
+            Connection.Text="已连接 · "+version.Split(' ')[0];Dot.Fill=Brushes.SeaGreen;
+            Connection.ToolTip=version;
+        }
+        catch(Exception ex)
+        {
+            if(number!=checkNumber)return;
+            Connection.Text="连接失败 · 重试"; Dot.Fill=Brushes.Firebrick;
+            string reason=ex is TimeoutException or OperationCanceledException?"连接 11 超时。":ex.Message;
+            Connection.ToolTip=reason;
+            Notice.Text=reason+" 请检查公司网络或 VPN，点击左下角刷新重试。";
+        }
+        finally{tick.Stop();}
+    }
+    (RichTextBox area, TextBlock status, Format fmt) ShowTurn(Turn t)
+    {
+        var folder=t.Folder??current.Folder;
+        var fmt=new Format(folder,raw=>Open(raw,folder));
+        var question=Format.Area();
+        fmt.Render(question,t.Question,true);
+        var measure=new FormattedText(t.Question,System.Globalization.CultureInfo.CurrentCulture,FlowDirection.LeftToRight,
+            new Typeface(question.FontFamily,FontStyles.Normal,FontWeights.Normal,FontStretches.Normal),16,Brushes.Black,VisualTreeHelper.GetDpi(this).PixelsPerDip);
+        var bubble=new Border{Background=Soft,CornerRadius=new CornerRadius(16),
+            Padding=new Thickness(14,9,14,9),Margin=new Thickness(38,15,0,20),HorizontalAlignment=HorizontalAlignment.Right,Child=question,MaxWidth=Math.Clamp(measure.Width+48,70,630)};
+        Messages.Children.Add(bubble);
+        foreach(var path in t.Files)
+        {
+            var file=new Button{Content="附件   "+Path.GetFileName(path),HorizontalAlignment=HorizontalAlignment.Right,ToolTip=path,Foreground=(Brush)FindResource("Teal")};
+            file.Click+=(_,_)=>Open(path);
+            Messages.Children.Add(file);
+        }
+        var bar=new WrapPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(0,0,0,6)};
+        bar.Children.Add(new ContentControl{ContentTemplate=(DataTemplate)FindResource("Mark"),Width=24,Height=24});
+        bar.Children.Add(new TextBlock{Text="Claude",FontSize=15,FontWeight=FontWeights.SemiBold,Margin=new Thickness(8,0,12,0),VerticalAlignment=VerticalAlignment.Center});
+        var copy=new Button{Content="\uE8C8",Style=(Style)FindResource("Icon"),ToolTip="复制回复",Width=28,Height=28,FontSize=13};
+        copy.Click+=(_,_)=>{try{Clipboard.SetText(t.Answer); copy.Content="\uE73E";}catch(Exception ex){Notice.Text=ex.Message;}};
+        bar.Children.Add(copy);
+        if(!string.IsNullOrWhiteSpace(t.Model))
+            bar.Children.Add(new TextBlock{Text=t.Model,ToolTip="11 实际返回的模型 · 输出风格 "+(t.ActualStyle??"默认"),FontSize=12,Margin=new Thickness(8,0,0,0),Foreground=(Brush)FindResource("Muted"),VerticalAlignment=VerticalAlignment.Center});
+        if(t.Panel!=null && CommandEntry.Panels.Contains(t.Panel))
+        {
+            var openTerminal=new Button{Content="在当前会话操作",FontSize=12,Foreground=(Brush)FindResource("Teal"),Padding=new Thickness(8,3,8,3),ToolTip="在当前会话操作此面板"};
+            openTerminal.Click+=(_,_)=>{if(active==null && !loadingSession && !IsSessionSetting(t.Panel,""))BeginInteraction("/"+t.Panel);};
+            bar.Children.Add(openTerminal);
+        }
+        if(t.Plan)PlanActions(bar,t);
+        Messages.Children.Add(bar);
+        var answer=Format.Area();
+        if(t.IsUsage && t.Panel==null && !string.IsNullOrWhiteSpace(t.Answer))
+            Messages.Children.Add(UsagePanel.Build(t));
+        else if(t.ContextReport is JsonElement report)
+            Messages.Children.Add(TerminalOutput.Context(report,t.Answer));
+        else if(!string.IsNullOrEmpty(t.Screen) || t.CommandOutput && t.Answer.Length>0)
+            Messages.Children.Add(TerminalOutput.Screen(t.Screen??t.Answer,fmt));
+        else { fmt.Render(answer,t.Answer);Messages.Children.Add(answer); }
+        var status=new TextBlock{Text=string.Join("\n",t.Decisions.Append(t.Error).Where(x=>!string.IsNullOrEmpty(x))),TextWrapping=TextWrapping.Wrap,FontSize=13,Foreground=t.Error==null?(Brush)FindResource("Muted"):Brushes.Sienna,Margin=new Thickness(0,2,0,8)};
+        Messages.Children.Add(status);
+        return (answer,status,fmt);
+    }
+    void Submit(object? sender,RoutedEventArgs e)
+    {
+        if(toolOpen || inPanel || loadingSession || !current.Folder.StartsWith('/'))return;
+        if(active!=null){active.Cancel();Notice.Text="正在通知 11 停止任务…";return;}
+        if(current.Messages.LastOrDefault()?.Job!=null){ResumeJob();return;}
+        if(setting!=null||mentionActive){ChoiceKey(Key.Enter);return;}
+        string input=Links.ConvertShares(Prompt.Text.Trim());
+        if(input.Length==0 && attachments.Count>0)input="请分析所附的文件。";
+        if(input.Length==0)return;
+        if(input=="/"){choiceDismissed=false;UpdateChoices(false);Prompt.Focus();return;}
+        var turn=new Turn{Question=input};
+        if(TryCommand(input,turn))return;
+        if(!Prefs.Planning && mode=="chat" && attachments.Any(a=>a.Mime=="")){Notice.Text="读取普通附件需要选择只读工具或逐次审批。";return;}
+        var files=attachments.ToArray();
+        attachments.Clear();ShowAttachments();
+        if(turn.Panel==null){turn.Job=Guid.NewGuid();turn.Plan=current.Prefs.Planning;}
+        current.Messages.Add(turn);serverView=false;
+        chats.RemoveAll(c=>c.Id==current.Id);chats.Insert(0,current);
+        Search.Clear();Prompt.Clear();
+        RunTurn(turn,files,false);
+    }
+    void ResumeJob()
+    {
+        if(active!=null||loadingSession||current.Messages.LastOrDefault()?.Job==null)return;
+        var turn=current.Messages[^1];
+        Messages.Children.Clear();
+        foreach(var previous in current.Messages.SkipLast(1).TakeLast(visible))ShowTurn(previous);
+        RunTurn(turn,[],true);
+    }
+    void Open(string raw)=>Open(raw,current.Folder);
+    async void Open(string raw,string folder)
+    {
+        try
+        {
+            Notice.Text="";
+            if(Links.Web(raw)!=null){ Links.Browse(raw); return; }
+            string path=Links.Resolve(raw,folder)??throw new IOException("无法识别路径。");
+            string? share=Links.Map(path);
+            if(share!=null)
+            {
+                Notice.Text="正在访问 "+share;
+                int type;
+                try { type=await Task.Run(()=>Directory.Exists(share)?1:File.Exists(share)?2:0).WaitAsync(TimeSpan.FromSeconds(7)); }
+                catch(TimeoutException) { type=0; }
+                Notice.Text="";
+                if(type>0){Links.OpenDocument(share,type==1);return;}
+            }
+            Notice.Text="正在检查服务器路径…";
+            bool directory=await Remote.IsFolder(path);
+            Notice.Text="";
+            if(directory){await BrowseDirectory(path);return;}
+            if(MessageBox.Show(this,"未找到可用的 Windows 共享。通过 SSH 打开只读副本？\n\n"+path+"\n\n副本保存在本机，不会同步回服务器。","Eleven",MessageBoxButton.OKCancel,MessageBoxImage.Question)!=MessageBoxResult.OK)return;
+            Notice.Text="正在读取文件…";
+            string copy=await Links.Cache(path);
+            Notice.Text="已打开本地只读副本。";
+            Links.OpenDocument(copy);
+        }
+        catch(Exception ex){Notice.Text="打开失败。"+ex.Message;}
+    }
+    async Task BrowseDirectory(string start)
+    {
+        string path=start;
+        while(true)
+        {
+            Notice.Text="正在读取 11 上的目录…";
+            var items=await Remote.List(path);
+            Notice.Text="";
+            var dialog=new Window{Owner=this,Title="11 上的文件",Width=560,Height=505,WindowStartupLocation=WindowStartupLocation.CenterOwner,FontFamily=FontFamily,FontSize=14,Background=Background};
+            var panel=new DockPanel{Margin=new Thickness(18)};
+            var field=new TextBox{Text=path,Padding=new Thickness(8),Margin=new Thickness(0,0,0,10),IsReadOnly=true};
+            DockPanel.SetDock(field,Dock.Top);panel.Children.Add(field);
+            var bottom=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right,Margin=new Thickness(0,12,0,0)};
+            DockPanel.SetDock(bottom,Dock.Bottom);panel.Children.Add(bottom);
+            var files=new ListBox{BorderThickness=new Thickness(0),Padding=new Thickness(8),ItemsSource=new[]{"../"}.Concat(items).ToList()};
+            panel.Children.Add(files);
+            var go=new Button{Content="关闭",Background=(Brush)FindResource("Teal"),Foreground=Brushes.White,IsDefault=true};
+            bottom.Children.Add(go);
+            string? next=null;
+            files.MouseDoubleClick+=(_,_)=>{if(files.SelectedItem is string name){next=name;dialog.DialogResult=true;}};
+            go.Click+=(_,_)=>dialog.DialogResult=false;
+            dialog.Content=panel;
+            if(dialog.ShowDialog()!=true)return;
+            if(next==null)return;
+            if(next=="../" && path=="/")continue;
+            var entry=Links.Resolve(next,path)??throw new IOException("该名称无法映射到 Windows");
+            if(!next.EndsWith('/')){Open(entry);return;}
+            path=entry;
+        }
+    }
+    async void ChooseFolder(object s,RoutedEventArgs e)
+    {
+        FolderButton.IsEnabled=false;
+        try{await ChangeFolder(current,"",false);}
+        catch(Exception ex){Notice.Text="无法打开目录。"+ex.Message;}
+        finally{Refresh();}
+    }
+    void ModeMenu(object s,RoutedEventArgs e)=>OpenSettings("permissions");
+    void InputKey(object sender,KeyEventArgs e)
+    {
+        if(Keyboard.Modifiers==ModifierKeys.None && ChoiceKey(e.Key)){e.Handled=true;return;}
+        if(e.Key==Key.Enter && Keyboard.Modifiers==ModifierKeys.None){e.Handled=true;if(active==null)Submit(sender,e);}
+    }
+    void WindowKey(object sender,KeyEventArgs e)
+    {
+        if(ToolKey(e))return;
+        if(Interaction.Visibility==Visibility.Visible){InteractionKey(e);return;}
+        if(e.Key==Key.Escape && ChoiceKey(e.Key)){e.Handled=true;return;}
+        if(!Search.IsKeyboardFocusWithin && ((e.Key==Key.V && Keyboard.Modifiers==ModifierKeys.Control) || (e.Key==Key.Insert && Keyboard.Modifiers==ModifierKeys.Shift)))PasteAttachment(e);
+        if(e.Key==Key.N && Keyboard.Modifiers==ModifierKeys.Control)NewChat(sender,e);
+        if(e.Key==Key.Escape)active?.Cancel();
+    }
+    void NewChat(object sender,RoutedEventArgs e){if(!inPanel&&!toolOpen&&!loadingSession){serverView=false;Search.Clear();if(current.Messages.Count==0){attachments.Clear();Prompt.Clear();}SelectChat(new Chat{Folder=current.Folder.StartsWith('/')?current.Folder:Remote.Home});}}
+    void DeleteChat(object sender,RoutedEventArgs e)
+    {
+        if(toolOpen||inPanel||active!=null)return;
+        if(MessageBox.Show(this,"从本机移除这段对话？11 上的 CLI 会话将保留。","Eleven",MessageBoxButton.YesNo,MessageBoxImage.Question)==MessageBoxResult.Yes)
+        {chats.Remove(current);Save();SelectChat(new());}
+    }
+    void Reconnect(object sender,RoutedEventArgs e){Notice.Text="";Check();FetchCommands(true);}
+    void SearchChanged(object s,TextChangedEventArgs e){SearchHint.Visibility=Search.Text.Length==0?Visibility.Visible:Visibility.Collapsed;SearchHistory();}
+    void PromptChanged(object s,TextChangedEventArgs e)
+    {
+        PromptHint.Visibility=Prompt.Text.Length==0?Visibility.Visible:Visibility.Collapsed;
+        if(setting!=null)HideSettings();
+        QueueMention();
+        choiceDismissed=false;
+        UpdateChoices(false);
+    }
+    void Suggest(object s,RoutedEventArgs e){Prompt.Text=(string)((Button)s).Tag;Prompt.CaretIndex=Prompt.Text.Length;Prompt.Focus();}
+    void Toggle(object sender,RoutedEventArgs e){bool show=Rail.Width.Value==0;Rail.Width=new GridLength(show?244:0);Side.Visibility=show?Visibility.Visible:Visibility.Collapsed;}
+    void Minimize(object sender,RoutedEventArgs e)=>WindowState=WindowState.Minimized;
+    void Maximize(object sender,RoutedEventArgs e)=>WindowState=WindowState==WindowState.Maximized?WindowState.Normal:WindowState.Maximized;
+    void ExitApp(object sender,RoutedEventArgs e)=>Close();
+}

@@ -1,0 +1,31 @@
+# Compiled applications, test output and local IDE files
+bin/
+obj/
+release/
+.vs/
+.idea/
+*.user
+*.suo
+*.log
+*.png
+*.pdf
+*.exe
+*.pdb
+*.zip
+
+# Local connections, history, SSH material and exports
+.env
+.env.*
+connection.json
+connection.local.json
+desktop.json
+history.json*
+.ssh/
+.claude/
+.eleven/
+*.pem
+*.pfx
+*.key
+id_rsa*
+id_ed25519*
+Copies/

@@ -1,0 +1,8 @@
+{
+  "HostAlias": "11",
+  "Home": "/home/demo",
+  "Shares": {
+    "/home/demo": "\\\\files.example.org\\demo",
+    "/srv/shared": "\\\\files.example.org\\shared"
+  }
+}

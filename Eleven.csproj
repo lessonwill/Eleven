@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NuGetAudit>false</NuGetAudit>
+    <AssemblyName>Eleven</AssemblyName>
+    <ApplicationIcon Condition="Exists('Eleven.ico')">Eleven.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="bridge.py" />
+    <EmbeddedResource Include="commands.py" />
+    <EmbeddedResource Include="desktop.py" />
+    <EmbeddedResource Include="Eleven.ico" LogicalName="Eleven.TestIcon"/>
+    <PackageReference Include="Markdig" Version="0.41.3" />
+  </ItemGroup>
+</Project>

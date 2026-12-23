@@ -1,0 +1,53 @@
+<UserControl x:Class="Eleven.DiffViewer" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <UserControl.Resources>
+    <Style x:Key="Cell" TargetType="DataGridCell">
+      <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Padding" Value="4,3"/>
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Kind}" Value="gap"><Setter Property="Background" Value="{DynamicResource Soft}"/></DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="LeftCell" TargetType="DataGridCell" BasedOn="{StaticResource Cell}">
+      <Style.Triggers><DataTrigger Binding="{Binding Deleted}" Value="True">
+        <Setter Property="Background" Value="#FDE3E1"/><Setter Property="Foreground" Value="#882723"/>
+      </DataTrigger></Style.Triggers>
+    </Style>
+    <Style x:Key="RightCell" TargetType="DataGridCell" BasedOn="{StaticResource Cell}">
+      <Style.Triggers><DataTrigger Binding="{Binding Inserted}" Value="True">
+        <Setter Property="Background" Value="#DDF4E4"/><Setter Property="Foreground" Value="#155936"/>
+      </DataTrigger></Style.Triggers>
+    </Style>
+    <Style TargetType="DataGridColumnHeader">
+      <Setter Property="Padding" Value="4,8"/><Setter Property="Background" Value="{DynamicResource Soft}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+    </Style>
+    <Style x:Key="Code" TargetType="TextBlock">
+      <Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Padding" Value="3"/>
+    </Style>
+  </UserControl.Resources>
+  <DockPanel>
+    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+      <Button DockPanel.Dock="Right" Content="刷新" Click="Reload"/>
+      <Button DockPanel.Dock="Right" x:Name="Back" Content="返回差异" Visibility="Collapsed" Click="Compare"/>
+      <TextBlock x:Name="Summary" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Teal}"/>
+    </DockPanel>
+    <TextBlock x:Name="Hint" DockPanel.Dock="Bottom" Margin="0,10,0,0" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource Muted}"/>
+    <Grid>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="0.28*" MinWidth="104"/><ColumnDefinition Width="6"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <TreeView x:Name="FileTree" BorderThickness="0" Padding="3,6" Background="{DynamicResource Surface}" Foreground="{DynamicResource Ink}" SelectedItemChanged="PickFile"/>
+      <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Center" Background="{DynamicResource Edge}"/>
+      <DataGrid Grid.Column="2" x:Name="Changes" AutoGenerateColumns="False" HeadersVisibility="Column" CanUserReorderColumns="False"
+         CanUserAddRows="False" CanUserSortColumns="False" SelectionUnit="Cell" GridLinesVisibility="Vertical" VerticalGridLinesBrush="{DynamicResource Edge}" Background="{DynamicResource Surface}" RowBackground="{DynamicResource Surface}" IsReadOnly="True" BorderThickness="0" FontFamily="Consolas, Microsoft YaHei UI" FontSize="13" MouseDoubleClick="OpenLine" PreviewKeyDown="KeyLine">
+        <DataGrid.Columns>
+          <DataGridTextColumn Width="43" Header="行" Binding="{Binding L}" CellStyle="{StaticResource LeftCell}"/>
+          <DataGridTextColumn Width="*" Header="HEAD" Binding="{Binding Old}" ElementStyle="{StaticResource Code}" CellStyle="{StaticResource LeftCell}"/>
+          <DataGridTextColumn Width="43" Header="行" Binding="{Binding R}" CellStyle="{StaticResource RightCell}"/>
+          <DataGridTextColumn Width="*" Header="工作区" Binding="{Binding New}" ElementStyle="{StaticResource Code}" CellStyle="{StaticResource RightCell}"/>
+        </DataGrid.Columns>
+      </DataGrid>
+      <TextBox Grid.Column="2" x:Name="Full" Visibility="Collapsed" IsReadOnly="True" FontFamily="Consolas, Microsoft YaHei UI" FontSize="14" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Padding="8"/>
+    </Grid>
+  </DockPanel>
+</UserControl>

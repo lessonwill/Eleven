@@ -1,0 +1,237 @@
+<Window x:Class="Eleven.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Eleven  ·  Claude Code" Height="800" Width="1180" MinWidth="840" MinHeight="590" WindowStartupLocation="CenterScreen"
+    FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="14" Foreground="{DynamicResource Ink}" Background="{DynamicResource CanvasBrush}"
+    UseLayoutRounding="True" TextOptions.TextFormattingMode="Display" PreviewKeyDown="WindowKey"
+    AllowDrop="True" PreviewDragOver="DragFiles" PreviewDrop="DropFiles">
+  <WindowChrome.WindowChrome><WindowChrome CaptionHeight="42" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0"/></WindowChrome.WindowChrome>
+  <Grid x:Name="Frame" Background="{DynamicResource CanvasBrush}">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="244" x:Name="Rail"/><ColumnDefinition/></Grid.ColumnDefinitions>
+    <Border Background="{DynamicResource RailBrush}" BorderBrush="{DynamicResource Edge}" BorderThickness="0,0,1,0" ClipToBounds="True" x:Name="Side">
+      <Grid Margin="14,0">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="66"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="7,0">
+          <ContentControl Width="29" Height="29" ContentTemplate="{StaticResource Mark}"/>
+          <TextBlock Text="Eleven" FontSize="20" FontWeight="SemiBold" Margin="10,0" VerticalAlignment="Center"/>
+          <Button Content="⚙" x:Name="Appearance" ToolTip="外观、缩放与通知" Click="Preferences" Margin="21,0,0,0" FontSize="17" Padding="7,2"/>
+        </StackPanel>
+        <Button Grid.Row="1" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Edge}" Padding="12,10" HorizontalContentAlignment="Stretch" Click="NewChat">
+          <DockPanel><TextBlock FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" Text="&#xE710;" Foreground="{DynamicResource Teal}"/>
+            <TextBlock DockPanel.Dock="Right" Foreground="{DynamicResource Muted}" Text="Ctrl+N" FontSize="12" VerticalAlignment="Center"/>
+            <TextBlock Margin="10,0" Text="新对话" FontWeight="SemiBold"/></DockPanel>
+        </Button>
+        <Border Grid.Row="2" Padding="12,8" CornerRadius="8" Background="{DynamicResource Soft}" Margin="0,10,0,0">
+          <DockPanel><TextBlock FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" Text="&#xE721;" Foreground="{DynamicResource Muted}" Margin="0,0,10,0"/>
+            <Grid><TextBlock x:Name="SearchHint" Text="搜索对话" Foreground="{DynamicResource Muted}"/>
+            <TextBox x:Name="Search" BorderThickness="0" Background="Transparent" TextChanged="SearchChanged"/></Grid>
+          </DockPanel>
+        </Border>
+        <DockPanel Grid.Row="3" Margin="0,15,0,7">
+          <Button x:Name="RefreshRemote" DockPanel.Dock="Right" Style="{StaticResource Icon}" Content="&#xE72C;" ToolTip="重新读取 11 的会话索引" Click="LoadSessions"/>
+          <UniformGrid Columns="2">
+            <Button x:Name="LocalTab" Click="LocalHistory" Content="全部" FontSize="13"/>
+            <Button x:Name="RemoteTab" Click="LoadSessions" Content="11 历史" FontSize="13" ToolTip="查看服务器已有的 Claude CLI 会话"/>
+          </UniformGrid>
+        </DockPanel>
+        <ScrollViewer Grid.Row="4" x:Name="HistoryScroll" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="History"/></ScrollViewer>
+        <Border Grid.Row="5" BorderBrush="{DynamicResource Edge}" BorderThickness="0,1,0,0" Padding="0,12" Margin="0,8,0,0">
+          <DockPanel>
+            <Button Style="{StaticResource Icon}" Content="&#xE72C;" DockPanel.Dock="Right" ToolTip="重新检查连接" Click="Reconnect"/>
+            <Grid Width="35" Height="35"><Ellipse Fill="#D8E8DF"/><TextBlock Text="11" Foreground="#185947" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/></Grid>
+            <StackPanel Margin="11,0,0,0">
+              <TextBlock Text="Claude Code" FontWeight="SemiBold"/>
+              <StackPanel Orientation="Horizontal"><Ellipse Width="7" Height="7" x:Name="Dot" Fill="#B8BDBA"/><TextBlock Margin="6,1,0,0" Text="正在连接" x:Name="Connection" Foreground="{DynamicResource Muted}" FontSize="12"/></StackPanel>
+            </StackPanel>
+          </DockPanel>
+        </Border>
+      </Grid>
+    </Border>
+    <Grid Grid.Column="1">
+      <Grid.RowDefinitions><RowDefinition Height="58"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <DockPanel Margin="16,0,10,0">
+        <Button Style="{StaticResource Icon}" Content="&#xE700;" Click="Toggle" ToolTip="显示或隐藏侧栏" WindowChrome.IsHitTestVisibleInChrome="True"/>
+        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" WindowChrome.IsHitTestVisibleInChrome="True">
+          <Button Style="{StaticResource Icon}" Content="&#xE921;" FontSize="11" Click="Minimize"/>
+          <Button Style="{StaticResource Icon}" Content="&#xE922;" FontSize="11" x:Name="MaxButton" Click="Maximize"/>
+          <Button Style="{StaticResource Icon}" Content="&#xE8BB;" FontSize="11" Click="ExitApp"/>
+        </StackPanel>
+        <Button DockPanel.Dock="Right" Content="•••" Click="MoreMenu" ToolTip="会话操作" Padding="8,4" WindowChrome.IsHitTestVisibleInChrome="True"/>
+        <Button DockPanel.Dock="Right" x:Name="Trash" Style="{StaticResource Icon}" ToolTip="移除本地对话" Content="&#xE74D;" Click="DeleteChat" Margin="0,0,16,0" WindowChrome.IsHitTestVisibleInChrome="True"/>
+        <Button x:Name="ModelButton" DockPanel.Dock="Right" Click="ModelClick" Content="跟随 11  ⌄" Padding="11,5" FontSize="13" MaxWidth="195"
+                Foreground="{DynamicResource Teal}" Background="{DynamicResource Soft}" VerticalAlignment="Center" Margin="4,0,6,0" WindowChrome.IsHitTestVisibleInChrome="True"/>
+        <TextBlock x:Name="Heading" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" Margin="9,0" VerticalAlignment="Center"/>
+      </DockPanel>
+      <ScrollViewer Grid.Row="1" x:Name="Scroller" VerticalScrollBarVisibility="Auto" Padding="28,6,28,14">
+        <StackPanel MaxWidth="760" x:Name="Messages"/>
+      </ScrollViewer>
+      <StackPanel Grid.Row="1" x:Name="Welcome" MaxWidth="620" Margin="34,0" VerticalAlignment="Center">
+        <StackPanel.Style>
+          <Style TargetType="StackPanel">
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding Visibility, ElementName=Suggestions}" Value="Visible">
+                <Setter Property="Opacity" Value="0"/>
+                <Setter Property="IsHitTestVisible" Value="False"/>
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </StackPanel.Style>
+        <ContentControl Width="52" Height="52" ContentTemplate="{StaticResource Mark}"/>
+        <TextBlock Text="今天想做些什么？" HorizontalAlignment="Center" FontSize="30" Margin="0,18,0,9" FontWeight="SemiBold"/>
+        <TextBlock Text="在 11 上与 Claude 对话，文件可直接在 Windows 打开。" HorizontalAlignment="Center" Foreground="{DynamicResource Muted}"/>
+        <UniformGrid Columns="3" Margin="0,34,0,0">
+          <Button Style="{StaticResource Card}" Click="Suggest" Tag="请概述当前目录的结构，列出重要文件和它们的用途。">
+            <StackPanel><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8B7;" FontSize="18" Foreground="{DynamicResource Teal}" Margin="0,0,0,12"/><TextBlock Text="了解目录结构"/></StackPanel>
+          </Button>
+          <Button Style="{StaticResource Card}" Click="Suggest" Tag="请阅读下面的文件，总结要点并附上原文件链接。&#10;">
+            <StackPanel><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8A5;" FontSize="18" Foreground="{DynamicResource Teal}" Margin="0,0,0,12"/><TextBlock Text="总结文档"/></StackPanel>
+          </Button>
+          <Button Style="{StaticResource Card}" Click="Suggest" Tag="请检查这段代码，指出潜在问题并给出修改建议。&#10;">
+            <StackPanel><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE943;" FontSize="18" Foreground="{DynamicResource Teal}" Margin="0,0,0,12"/><TextBlock Text="审查代码"/></StackPanel>
+          </Button>
+        </UniformGrid>
+      </StackPanel>
+      <Border x:Name="Suggestions" Grid.Row="1" Visibility="Collapsed" Panel.ZIndex="5" VerticalAlignment="Bottom" MaxWidth="760" Margin="28,6,28,8" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="14" Padding="8">
+        <DockPanel>
+          <DockPanel DockPanel.Dock="Top" Margin="9,4,8,9">
+            <TextBlock DockPanel.Dock="Right" x:Name="CatalogStatus" Foreground="{DynamicResource Muted}" FontSize="12"/>
+            <TextBlock x:Name="ChoiceTitle" Text="Claude Code  /  命令" FontWeight="SemiBold" Foreground="{DynamicResource Teal}" FontSize="13"/>
+          </DockPanel>
+          <TextBlock x:Name="ChoiceFooter" DockPanel.Dock="Bottom" Margin="9,8,9,3" FontSize="12" Foreground="{DynamicResource Muted}" Text="↑ ↓ 选择     Tab 补全     Enter 确认     Esc 关闭"/>
+          <ListBox x:Name="Choices" MaxHeight="288" BorderThickness="0" Background="{DynamicResource Surface}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                   Focusable="False" IsTabStop="False" PreviewMouseLeftButtonDown="ClickChoice">
+            <ListBox.ItemContainerStyle>
+              <Style TargetType="ListBoxItem">
+                <Setter Property="Focusable" Value="False"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Height" Value="36"/>
+                <Setter Property="Template">
+                  <Setter.Value><ControlTemplate TargetType="ListBoxItem">
+                    <Border x:Name="Row" CornerRadius="7" Padding="9,8" Background="Transparent"><ContentPresenter/></Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource Soft}"/></Trigger>
+                      <Trigger Property="IsSelected" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource Selected}"/></Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate></Setter.Value>
+                </Setter>
+              </Style>
+            </ListBox.ItemContainerStyle>
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <Grid ToolTip="{Binding Detail}">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="1.2*"/><ColumnDefinition Width="2.2*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <TextBlock Text="{Binding Label}" FontFamily="Consolas, Microsoft YaHei UI" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Teal}" Margin="0,0,10,0"/>
+                  <TextBlock Grid.Column="1" Text="{Binding Summary}" TextTrimming="CharacterEllipsis" FontSize="13" Foreground="{DynamicResource Ink}"/>
+                  <TextBlock Grid.Column="2" Text="{Binding Badge}" Foreground="{DynamicResource Muted}" FontSize="12" Margin="9,0,0,0"/>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </Border>
+      <Border x:Name="Interaction" Grid.Row="1" Visibility="Collapsed" Panel.ZIndex="6" Background="#192127" CornerRadius="12" Margin="28,5,28,10" MaxWidth="760" Focusable="True">
+        <DockPanel>
+          <DockPanel DockPanel.Dock="Top" Margin="14,8,10,4">
+            <Button DockPanel.Dock="Right" Content="返回聊天  ×" Click="CloseInteraction" Background="{DynamicResource Soft}" Padding="11,5"/>
+            <TextBlock x:Name="InteractionTitle" Foreground="#E0ECE5" VerticalAlignment="Center" FontWeight="SemiBold"/>
+          </DockPanel>
+          <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="14,6,10,10">
+            <StackPanel.Resources>
+              <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Margin" Value="0,0,6,0"/><Setter Property="Background" Value="{DynamicResource Soft}"/><Setter Property="Padding" Value="10,4"/></Style>
+            </StackPanel.Resources>
+            <Button Content="↑" Tag="Up" Click="PanelKey"/><Button Content="↓" Tag="Down" Click="PanelKey"/>
+            <Button Content="←" Tag="Left" Click="PanelKey"/><Button Content="→" Tag="Right" Click="PanelKey"/>
+            <Button Content="Tab" Tag="Tab" Click="PanelKey"/><Button Content="Enter" Tag="Enter" Click="PanelKey"/><Button Content="Esc" Tag="Escape" Click="PanelKey"/>
+          </StackPanel>
+          <StackPanel x:Name="TabBar" DockPanel.Dock="Top" Orientation="Horizontal" Visibility="Collapsed" Margin="16,6,8,6">
+            <TextBlock x:Name="TabTitle" Text="Settings" Foreground="#E3E9E9" FontFamily="Consolas" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,13,0"/>
+            <StackPanel x:Name="PanelTabs" Orientation="Horizontal">
+              <StackPanel.Resources>
+                <Style TargetType="Button">
+                  <Setter Property="Focusable" Value="False"/>
+                  <Setter Property="Cursor" Value="Hand"/>
+                  <Setter Property="Margin" Value="0,0,4,0"/>
+                  <Setter Property="FontFamily" Value="Consolas"/>
+                  <Setter Property="Foreground" Value="#DFE8E6"/>
+                  <Setter Property="Template">
+                    <Setter.Value>
+                      <ControlTemplate TargetType="Button">
+                        <Border x:Name="Face" Background="Transparent" CornerRadius="5" Padding="10,5">
+                          <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Background" Value="#34454E"/></Trigger>
+                          <Trigger Property="Tag" Value="selected">
+                            <Setter TargetName="Face" Property="Background" Value="#EDF4F1"/>
+                            <Setter Property="Foreground" Value="#192127"/>
+                            <Setter Property="FontWeight" Value="Bold"/>
+                          </Trigger>
+                          <Trigger Property="IsPressed" Value="True"><Setter TargetName="Face" Property="Opacity" Value=".75"/></Trigger>
+                        </ControlTemplate.Triggers>
+                      </ControlTemplate>
+                    </Setter.Value>
+                  </Setter>
+                </Style>
+              </StackPanel.Resources>
+            </StackPanel>
+          </StackPanel>
+          <StackPanel x:Name="HelpSearchPanel" DockPanel.Dock="Top" Visibility="Collapsed" Margin="16,4,16,6">
+            <Grid>
+              <TextBox x:Name="HelpSearch" Padding="10,6" ToolTip="搜索命令，按 Enter 填入对话" TextChanged="FilterHelp"/>
+              <TextBlock x:Name="HelpHint" Text="搜索命令或说明，点击结果填回输入框    Ctrl + F" VerticalAlignment="Center" Margin="12,0" IsHitTestVisible="False" Foreground="{DynamicResource Muted}"/>
+            </Grid>
+            <ListBox x:Name="HelpMatches" MaxHeight="145" Visibility="Collapsed" PreviewMouseLeftButtonUp="UseHelpClick" DisplayMemberPath="Display"/>
+          </StackPanel>
+          <ScrollViewer x:Name="PanelScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
+            <Border x:Name="PanelBody"/>
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
+      <Border x:Name="ToolPane" Grid.Row="1" Grid.RowSpan="2" Visibility="Collapsed" Panel.ZIndex="8" Background="{DynamicResource CanvasBrush}" Padding="22,12,22,20">
+        <DockPanel>
+          <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <Button DockPanel.Dock="Right" Content="返回聊天  ×" Click="ExitTool" Background="{DynamicResource Soft}"/>
+            <TextBlock x:Name="ToolHeading" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
+          </DockPanel>
+          <Border x:Name="ToolContent"/>
+        </DockPanel>
+      </Border>
+      <StackPanel x:Name="Composer" Grid.Row="2" Margin="28,0" MaxWidth="760">
+        <TextBlock x:Name="Notice" MaxHeight="64" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Teal}" TextWrapping="Wrap" Margin="8,0,8,7" FontSize="13"/>
+        <Border x:Name="PlanHint" Margin="5,0,5,6" Background="{DynamicResource Soft}" CornerRadius="7" Padding="10,6" Visibility="Collapsed"><TextBlock Text="计划模式  ·  仅读取和分析，批准计划后才执行。再次点击计划退出。" Foreground="{DynamicResource Teal}" FontSize="12" TextWrapping="Wrap"/></Border>
+        <Border CornerRadius="19" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" Padding="12,13,12,10">
+          <StackPanel>
+            <ScrollViewer x:Name="AttachmentScroll" Visibility="Collapsed" MaxHeight="90" VerticalScrollBarVisibility="Auto" Margin="0,0,0,6">
+              <WrapPanel x:Name="Chips"/>
+            </ScrollViewer>
+            <Grid Margin="5,0,5,8">
+              <TextBlock x:Name="PromptHint" Text="发消息，/ 查看命令，@ 引用 11 上的文件…" IsHitTestVisible="False" Foreground="{DynamicResource Muted}" FontSize="16" Margin="3,2"/>
+              <TextBox x:Name="Prompt" FontSize="16" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="51" MaxHeight="166" VerticalScrollBarVisibility="Auto" BorderThickness="0" Background="Transparent" TextChanged="PromptChanged" PreviewKeyDown="InputKey"/>
+            </Grid>
+            <DockPanel>
+              <Button x:Name="Send" DockPanel.Dock="Right" Style="{StaticResource Icon}" Width="37" Height="37" FontSize="17" Content="&#xE74A;" Background="{DynamicResource Primary}" Foreground="White" Click="Submit" ToolTip="发送"/>
+              <Button DockPanel.Dock="Right" Click="ModeMenu" x:Name="ModeButton" Content="逐次审批  ⌄" Foreground="{DynamicResource Teal}" Margin="0,0,10,0"/>
+              <Button x:Name="Upload" DockPanel.Dock="Left" Style="{StaticResource Icon}" Click="PickFiles" ToolTip="添加附件 · 可拖入文件或按 Ctrl+V 粘贴图片" Content="&#xE723;"/>
+              <Button x:Name="FolderButton" HorizontalAlignment="Left" Click="ChooseFolder" ToolTip="新对话的服务器工作目录">
+                <DockPanel><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8B7;" Foreground="{DynamicResource Muted}" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock x:Name="FolderName" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Muted}" FontSize="13"/></DockPanel>
+              </Button>
+            </DockPanel>
+          </StackPanel>
+        </Border>
+        <WrapPanel HorizontalAlignment="Center" Margin="0,5,0,9">
+          <WrapPanel.Resources>
+            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+              <Setter Property="FontSize" Value="12"/><Setter Property="Padding" Value="8,4"/>
+              <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+            </Style>
+          </WrapPanel.Resources>
+          <Button Content="SSH · 11" Click="FooterClick" Tag="status" ToolTip="连接和账号"/>
+          <Button x:Name="PlanChip" Content="计划" Click="FooterClick" Tag="plan"/>
+          <Button x:Name="ContextChip" Content="Context · —" Click="FooterClick" Tag="context"/>
+          <Button x:Name="UsageChip" Content="Usage · —" Click="FooterClick" Tag="usage"/>
+          <Button x:Name="DiffChip" Content="Diff" Click="FooterClick" Tag="diff" ToolTip="查看 Git 工作区变更"/>
+          <Button Content="↻" FontSize="15" Click="MeterClick" ToolTip="刷新用量与上下文"/>
+        </WrapPanel>
+      </StackPanel>
+    </Grid>
+  </Grid>
+</Window>
