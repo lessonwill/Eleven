@@ -42,6 +42,14 @@ Windows 桌面客户端，通过 OpenSSH 使用 Linux 服务器上的 Claude Cod
 
 Eleven 默认跟随 Windows 显示语言。中文系统使用简体中文，其他系统使用英文。点击左上角 **⚙ → 界面语言**，或在聊天框输入 `/settings language`，选择 **跟随系统**、**简体中文** 或 **English**。切换立即生效，按 Esc 返回聊天。偏好保存在本机 `%LOCALAPPDATA%\Eleven\desktop.json`，适用于所有会话。切换语言会保留草稿、附件和聊天原文。Claude CLI 原生面板沿用服务器输出。
 
+## 检查更新
+
+从 v1.2.0 起，Eleven 启动后会在后台查询本项目的 [GitHub Releases](https://github.com/lessonwill/Eleven/releases/latest)。发现更高的正式版本时，窗口顶部会显示版本号。点击 **查看新版** 在默认浏览器中打开对应发布页，或点击 **稍后** 收起本次提醒。
+
+在左上角 **⚙ → 桌面设置** 中可以查看当前版本、手动 **检查更新**，也可以重新打开已收起的新版链接。网络不可用时启动检查会静默失败，可在这里重试。检查由 Windows 直接匿名请求 GitHub 公共 API，使用系统网络设置，不经过 11，也不会上传聊天内容或 SSH 配置。
+
+升级前请退出 Eleven。安装版运行新安装程序，便携版解压到新目录。程序不会自动下载或安装文件。使用 v1.1.0 或更早版本时，请先从本页顶部的链接手动升级一次。
+
 ## 日常使用
 
 - 左下角的刷新按钮检查 SSH 和远程 CLI 版本。若连接失败，请先检查网络、VPN 和现有 SSH 登录配置。程序不会自动接受陌生主机密钥。
@@ -174,6 +182,14 @@ Eleven connects a Windows desktop to Claude Code running on a Linux server over 
 ### Interface language
 
 By default, Eleven follows the Windows display language. Chinese locales use Simplified Chinese and all other locales use English. Open **⚙ → Interface language** or type `/settings language` in the chat. Select **Follow system**, **简体中文** or **English**. Changes take effect immediately. Press Esc to return to the chat. Eleven remembers this choice for all chats in `%LOCALAPPDATA%\Eleven\desktop.json`. Drafts, attachments, message text and native CLI output stay intact.
+
+### Check for updates
+
+Starting with v1.2.0, Eleven checks [GitHub Releases](https://github.com/lessonwill/Eleven/releases/latest) in the background at startup. When a newer stable version is available, select **View release** to open its page in your default browser or **Later** to dismiss the banner for this session.
+
+Open **⚙ → Desktop settings** to see your version, select **Check for updates** or reopen a dismissed release link. Startup failures are silent. Retry from settings if GitHub is unavailable. Windows makes an anonymous request to the public GitHub API using the system network settings. The check runs independently of the SSH server and sends no chat content or SSH configuration.
+
+Close Eleven before upgrading. Run the new installer or extract the portable ZIP into a new folder. Eleven does not download or install updates automatically. Users on v1.1.0 or earlier must upgrade manually once using the links at the top of this page.
 
 ### Chat and history
 

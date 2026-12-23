@@ -33,6 +33,13 @@ public partial class MainWindow
     {
         File.WriteAllText("desktop-checks.log","");
         SelectChat(new());
+        if(test=="--test-updates")
+        {
+            await CheckForUpdatesAsync();
+            AssertDesktop(updateState==UpdateState.Checked && latestRelease!=null,
+                $"GitHub Releases · local {ElevenRelease.Installed} · latest {latestRelease?.Tag} · {updateState}");
+            return;
+        }
         if(test=="--test-startup"){await TestStartup();return;}
         if(test=="--test-panels"){await TestPanels();return;}
         if(test=="--test-directories"){await TestDirectories();return;}
@@ -51,6 +58,7 @@ public partial class MainWindow
         sessions=[new(example.Id,example.Folder,example.Title,Now),new(Guid.NewGuid(),Remote.Home,"服务器会话",Now)];
         SelectChat(example);
         CheckLanguages();
+        await CheckUpdateControls();
         AssertDesktop(History.Children.Count==3,"Unified history de-duplicates session ID");
         TogglePin(new(b.Id,b.Folder,b.Title,Now));
         var top=(DockPanel)History.Children[0];

@@ -49,8 +49,9 @@
       </Grid>
     </Border>
     <Grid Grid.Column="1">
-      <Grid.RowDefinitions><RowDefinition Height="58"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-      <DockPanel Margin="16,0,10,0">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <StackPanel>
+      <DockPanel Margin="16,0,10,0" Height="58">
         <Button Style="{StaticResource Icon}" Content="&#xE700;" Click="Toggle" ToolTip="{DynamicResource Ui.ToggleSidebar}" WindowChrome.IsHitTestVisibleInChrome="True"/>
         <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" WindowChrome.IsHitTestVisibleInChrome="True">
           <Button Style="{StaticResource Icon}" Content="&#xE921;" FontSize="11" Click="Minimize"/>
@@ -63,6 +64,16 @@
                 Foreground="{DynamicResource Teal}" Background="{DynamicResource Soft}" VerticalAlignment="Center" Margin="4,0,6,0" WindowChrome.IsHitTestVisibleInChrome="True"/>
         <TextBlock x:Name="Heading" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" Margin="9,0" VerticalAlignment="Center"/>
       </DockPanel>
+      <Border x:Name="UpdateBanner" Visibility="Collapsed" Margin="22,0,22,8" CornerRadius="10"
+              Padding="14,8,8,8" Background="{DynamicResource Selected}">
+        <DockPanel>
+          <Button DockPanel.Dock="Right" x:Name="UpdateLater" Click="DismissUpdate" Margin="5,0,0,0"/>
+          <Button DockPanel.Dock="Right" x:Name="UpdateLink" Click="OpenUpdate" Background="{DynamicResource Primary}" Foreground="White"/>
+          <TextBlock x:Name="UpdateMessage" VerticalAlignment="Center" Margin="0,0,8,0"
+                     TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource Teal}"/>
+        </DockPanel>
+      </Border>
+      </StackPanel>
       <ScrollViewer Grid.Row="1" x:Name="Scroller" VerticalScrollBarVisibility="Auto" Padding="28,6,28,14">
         <StackPanel MaxWidth="760" x:Name="Messages"/>
       </ScrollViewer>

@@ -34,7 +34,7 @@ internal static class Ui
         r["Ui.Line"] = L("行", "Line");
         r["Ui.WorkingTree"] = L("工作区", "Working tree");
         r["Ui.Send"] = L("发送", "Send");
-        r["Ui.Preferences"] = L("语言、外观、缩放与通知", "Language, appearance, zoom and notifications");
+        r["Ui.Preferences"] = L("语言、外观、通知与更新", "Language, appearance, notifications and updates");
         r["Ui.Search"] = L("搜索对话", "Search chats");
         r["Ui.RefreshIndex"] = L("重新读取 11 的会话索引", "Refresh session list from 11");
         r["Ui.All"] = L("全部", "All");

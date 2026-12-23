@@ -8,7 +8,7 @@ public partial class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        if(e.Args.Length==1 && e.Args[0] is "--test" or "--test-remote" or "--test-usage" or "--test-commands" or "--test-panels" or "--test-directories" or "--test-parallel" or "--test-desktop" or "--test-startup")
+        if(e.Args.Length==1 && e.Args[0] is "--test" or "--test-remote" or "--test-usage" or "--test-commands" or "--test-panels" or "--test-directories" or "--test-parallel" or "--test-desktop" or "--test-startup" or "--test-updates")
         {
             ShutdownMode=ShutdownMode.OnExplicitShutdown;
             Links.ConfigureTestDirectory();
@@ -30,6 +30,7 @@ public partial class App : Application
             ShutdownMode=ShutdownMode.OnMainWindowClose;
             var window=new MainWindow{options=prefs};
             window.Show();
+            _=window.CheckForUpdatesAsync();
             if(reset)window.Notice.Text=L("已使用默认偏好。","Using default preferences.");
         }
         catch(Exception ex)
@@ -40,9 +41,9 @@ public partial class App : Application
     }
     async void RunChecks(string test)
     {
-        bool desktop=test is "--test-panels" or "--test-directories" or "--test-parallel" or "--test-desktop" or "--test-startup";
+        bool desktop=test is "--test-panels" or "--test-directories" or "--test-parallel" or "--test-desktop" or "--test-startup" or "--test-updates";
         try {
-            if(test is "--test" or "--test-remote" or "--test-desktop")ConnectionProfile.UseFixture();
+            if(test is "--test" or "--test-remote" or "--test-desktop" or "--test-updates")ConnectionProfile.UseFixture();
             else await ConnectionProfile.Load();
             if(desktop)await new MainWindow().TestDesktop(test);
             else if(test=="--test-usage")await Checks.Usage();

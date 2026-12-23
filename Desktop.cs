@@ -117,6 +117,7 @@ public partial class MainWindow
         var reset=ActionButton("",()=>{});
         var hint=new TextBlock{TextWrapping=TextWrapping.Wrap,Margin=new Thickness(10)};
         var test=ActionButton("",()=>Notify(current,L("桌面通知已就绪","Desktop notifications are ready"),true));
+        var updates=CreateUpdateSettings();
         var row=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Center,Margin=new Thickness(0,12,0,4)};
         foreach(string id in new[]{SystemLanguage,SimplifiedChinese,English})
         {
@@ -148,6 +149,7 @@ public partial class MainWindow
                 "Ctrl + mouse wheel to zoom. Ctrl + 0 to reset.\nReceive a notification when a background task finishes, fails or needs approval.");
             hint.Foreground=MutedBrush;
             test.Content=L("发送测试通知","Send test notification");
+            PaintUpdates();
             foreach(Button b in row.Children.OfType<Button>().Append(theme).Append(alerts).Append(test))b.Background=Soft;
         }
         theme.Click+=(_,_)=>{options.Dark=!options.Dark;ApplyTheme();Paint();SaveOptions();};
@@ -157,8 +159,8 @@ public partial class MainWindow
         row.Children.Add(scale);
         row.Children.Add(ActionButton("＋",()=>{Zoom(.1);Paint();}));
         row.Children.Add(reset);
-        foreach(UIElement item in new UIElement[]{language,choices,theme,alerts,row,hint,test})box.Children.Add(item);
-        ShowTool("",new ScrollViewer{Content=box,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
+        foreach(UIElement item in new UIElement[]{language,choices,theme,alerts,row,hint,test,updates})box.Children.Add(item);
+        ShowTool("",new ScrollViewer{Content=box,VerticalScrollBarVisibility=ScrollBarVisibility.Auto},()=>paintUpdateSettings=null);
         Paint();
     }
     readonly List<Window> toasts=[];
