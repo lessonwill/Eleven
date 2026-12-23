@@ -7,6 +7,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <NuGetAudit>false</NuGetAudit>
     <AssemblyName>Eleven</AssemblyName>
+    <Version>1.0.0</Version>
+    <Authors>lessonwill</Authors>
+    <Copyright>Copyright (c) 2026 lessonwill</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <ApplicationIcon Condition="Exists('Eleven.ico')">Eleven.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>

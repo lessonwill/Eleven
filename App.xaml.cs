@@ -11,7 +11,7 @@ public partial class App : Application
         if(e.Args.Length==1 && e.Args[0] is "--test" or "--test-remote" or "--test-usage" or "--test-commands" or "--test-panels" or "--test-directories" or "--test-parallel" or "--test-desktop" or "--test-startup")
         {
             ShutdownMode=ShutdownMode.OnExplicitShutdown;
-            if(e.Args[0]=="--test-startup")Links.ConfigureTestDirectory();
+            Links.ConfigureTestDirectory();
             RunChecks(e.Args[0]);
             return;
         }

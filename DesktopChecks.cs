@@ -70,6 +70,7 @@ public partial class MainWindow
         SetPlanning(false);
         var data=JsonSerializer.Deserialize<Chat>(JsonSerializer.Serialize(example))!;
         data.Messages.Add(new Turn{Question="长文本",Answer=string.Join("\n",Enumerable.Range(1,110).Select(i=>$"导出示例 {i} · PDF 分页验证"))});
+        Directory.CreateDirectory("bin");
         foreach(string type in new[]{"md","html","pdf"})
         {
             var bytes=ChatExport.Build(data,type);

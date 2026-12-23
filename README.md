@@ -1,10 +1,28 @@
 # Eleven
 
+**Windows desktop client for Claude Code over SSH** · **通过 SSH 使用远程 Claude Code 的 Windows 桌面客户端**
+
+[简体中文](#zh) · [English](#en) · [GitHub Releases](https://github.com/lessonwill/Eleven/releases/latest) · [MIT](LICENSE)
+
+| Windows x64 | 下载与使用 / Download and use |
+| --- | --- |
+| [Eleven-Setup-x64.exe](https://github.com/lessonwill/Eleven/releases/latest/download/Eleven-Setup-x64.exe) | 安装到当前用户，从开始菜单启动。 / Install for the current user and launch from Start. |
+| [Eleven-Portable-x64.zip](https://github.com/lessonwill/Eleven/releases/latest/download/Eleven-Portable-x64.zip) | 解压后运行 `Eleven.exe`。 / Extract the archive and run `Eleven.exe`. |
+| [SHA256SUMS.txt](https://github.com/lessonwill/Eleven/releases/latest/download/SHA256SUMS.txt) | 校验同一版本的下载文件。 / Verify downloads from the same release. |
+
+<a id="zh"></a>
+
+## 简体中文
+
 Windows 桌面客户端，通过 OpenSSH 使用 Linux 服务器上的 Claude Code。支持并行对话、会话历史、文件引用、代码修改审批、Git 差异对比和会话内 CLI 面板。Windows 端不运行 Claude CLI，服务器端无需常驻服务。独立项目，与 Anthropic 无隶属关系。
 
-## 快速开始
+## 安装与连接
 
-1. 在 64 位 Windows 上安装 .NET 8 SDK 和 OpenSSH 客户端。Linux 端需安装 Bash、Python 3.9+、Git、tmux 和 Claude Code。应用默认在服务器执行 `/usr/local/bin/claude`，使用服务器已有的账号和代理。
+两个版本均自带 .NET 运行时，界面以简体中文为主。官方发布包暂未签名，Windows 可能提示发布者未知。请从本仓库的 Releases 下载，用 PowerShell 运行 `Get-FileHash .\Eleven-Setup-x64.exe -Algorithm SHA256`，与同一版本的 `SHA256SUMS.txt` 核对。便携版请替换为 ZIP 文件名。
+
+安装版默认写入 `%LOCALAPPDATA%\Programs\Eleven`。升级或卸载前请退出 Eleven。可在 Windows 设置的“已安装的应用”中卸载，保留用户数据。便携版也使用下文所列的本机数据目录。
+
+1. Windows x64 需要 OpenSSH 客户端。Linux 端需安装 Bash、Python 3.9+、Git、tmux 和 Claude Code。应用默认在服务器执行 `/usr/local/bin/claude`，使用服务器已有的账号和代理。
 2. 在 Windows 的 `%USERPROFILE%\.ssh\config` 配置自己的别名。以下均为占位示例。
 
    ```sshconfig
@@ -15,7 +33,7 @@ Windows 桌面客户端，通过 OpenSSH 使用 Linux 服务器上的 Claude Cod
    ```
 
 3. 手动验证主机密钥并完成 SSH 登录，然后确认 `ssh -o BatchMode=yes 11 /usr/local/bin/claude --version` 能正常返回。
-4. 在项目根目录用 PowerShell 运行 `./Build.ps1`，双击生成的 `release/Eleven.exe`。构建时会执行本地测试。发布版为自包含的 Windows x64 程序。
+4. 在开始菜单打开 Eleven，或运行解压后的 `Eleven.exe`。如需自行编译，见下方“开发”章节。
 5. 默认 SSH 别名为 `11`，未设置主目录时从服务器读取 `$HOME`。如需自定义别名、主目录或 UNC 映射，在 `%LOCALAPPDATA%\Eleven\connection.json` 保存修改后的 [示例配置](connection.example.json)。未配置网络共享时可通过 SSH 访问。配置中只放别名和路径，不要写入密码、令牌或私钥。
 
 文中和界面中的“11”指所配置的服务器。切换服务器前请备份并分开保存本机历史，避免将对话和路径发送到其他主机。以下测试和界面说明基于已验证的 CLI 版本，实际菜单可能因版本而异。
@@ -116,4 +134,111 @@ Windows 桌面客户端，通过 OpenSSH 使用 Linux 服务器上的 Claude Cod
 
 另外提供 `--test-desktop`（外观、路径、历史、导出）、`--test-startup`（隔离偏好、实际加载与通知）、`--test-panels`（统计与帮助）、`--test-directories`（临时 Git 项目、改名、目录、@、差异）和 `--test-parallel`（真实并行回复与计划审批）。除第一个外需连接 11，部分测试创建测试会话或消耗模型额度，结果见 desktop-checks.log。
 
+生成安装包需要 NSIS 3 Unicode 版。将 `makensis.exe` 加入 PATH 后执行 `./Package.ps1`，或使用 `./Package.ps1 -MakeNSIS 'C:\Tools\NSIS\makensis.exe'`。安装版、便携版和校验文件输出到 `bin/dist/<版本号>/`。
+
+## 许可与致谢
+
+Eleven 按 [MIT 许可证](LICENSE) 发布，第三方组件保留各自许可证。
+
 使用 [Markdig](https://github.com/xoofx/markdig) 解析 Markdown。随附 Markdig 和 .NET 的许可文本。开源方案调研参考了 [CloudCLI](https://github.com/devbravo-ai/cloudcli) 和 [Claude Code Web](https://github.com/fafawlf/claude-code-web)。客户端独立实现，未引入这两个项目的服务端。
+
+<a id="en"></a>
+
+## English
+
+Eleven connects a Windows desktop to Claude Code running on a Linux server over OpenSSH. It uses the server’s existing account, proxy, project files and session history. Claude Code runs only on the server. Eleven does not require a permanent server daemon. The desktop interface is primarily in Simplified Chinese. This project is independent of Anthropic.
+
+### Install and connect
+
+1. Download the installer or portable ZIP above. Both include the .NET runtime and require Windows x64 with the OpenSSH client. The binaries are unsigned, so Windows may show an unknown publisher. Download from this repository’s Releases and compare `Get-FileHash .\Eleven-Setup-x64.exe -Algorithm SHA256` with `SHA256SUMS.txt` from the same release. Substitute the ZIP filename for the portable edition.
+2. Install Bash, Python 3.9+, Git, tmux and Claude Code on the Linux server. Set up Claude Code authentication and any proxy on that server. Eleven expects `/usr/local/bin/claude`. It was tested with Claude Code 2.1.356 and GNU tools. Menus and supported commands can vary by version.
+3. Add an SSH alias to `%USERPROFILE%\.ssh\config`. Replace the example host, username and key path with your own.
+
+   ```sshconfig
+   Host 11
+       HostName dev.example.org
+       User demo
+       IdentityFile ~/.ssh/id_ed25519
+   ```
+
+4. Run `ssh 11`, verify the server’s host key, sign in, then exit. From Windows, confirm that `ssh -o BatchMode=yes 11 /usr/local/bin/claude --version` succeeds without prompting. If the connection fails, check the network, VPN and SSH configuration. The refresh button at the bottom left rechecks SSH and the remote CLI.
+5. By default, Eleven uses alias `11` and reads the remote `$HOME`. To change the alias, home directory or network shares, edit a copy of [connection.example.json](connection.example.json) and save it at `%LOCALAPPDATA%\Eleven\connection.json`. Keep passwords, tokens and private keys out of this file. File access over SSH works without network shares.
+6. Start Eleven from the Start menu or run the extracted `Eleven.exe`. Setup installs to `%LOCALAPPDATA%\Programs\Eleven`. Close the app before upgrading or uninstalling. Uninstall through Windows Settings → Installed apps. Both editions use the same local data directory, which remains after uninstall.
+
+“11” in the interface refers to the configured server. Back up and separate local history before switching servers to avoid sending a conversation or path to a different host.
+
+### Chat and history
+
+Choose a trusted working directory with the folder button or enter an absolute path. The non-interactive CLI can skip project trust prompts. The browser shows up to 1,500 non-hidden entries sorted by name.
+
+Press **Enter** to send, **Shift+Enter** for a new line and **Ctrl+N** for a new conversation. **Esc** or Stop requests cancellation. An offline client may be unable to deliver the request.
+
+The **全部** (All) view combines local and remote conversations by session ID. Pin a chat with the star. Search covers titles, paths, IDs and message text. Remote body searches start after a short pause and return matching IDs. Local matches and titles may appear first.
+
+**11 历史** (Server history) reads main sessions from the server’s Claude configuration, usually `~/.claude/projects`. Refresh the index or open a session to load its most recent 16 turns. Scroll up to load older messages. The viewer includes user and assistant text and attachment placeholders, skipping internal reasoning, tool logs and subagent records.
+
+Browsing leaves remote history unchanged. Sending a new message resumes the original session in its working directory and adds it to local history. Avoid writing to that session from another client at the same time. Missing directories, expired sessions or permissions can prevent resuming. Removing a local entry keeps the remote record.
+
+Switch chats while a response streams. Each chat runs one turn at a time. The sidebar highlights running jobs, unread replies, approvals and reconnects. Return to a chat to review or stop a job. Close an interactive CLI panel with Esc before switching.
+
+### Shortcuts and files
+
+| Action | How it works |
+| --- | --- |
+| Rename | `/rename` or `/name New title` updates the local and remote title. |
+| Change directories | Use `/cd` or `/cd ../project`. Manage extra read directories with `/add-dir` or add one with `/add-dir /path`. |
+| Reference a file | Type `@` and part of a name or path. Select with arrows and Enter, Tab or a click. Search skips hidden items, symlinks and common dependency folders. Time and result limits apply. Inserting a path still requires tool permission to read it. |
+| Upload | Attach, drag files or paste files and screenshots with Ctrl+V. Click an attachment to remove it. Uploads start on send. |
+| Plan | Use `/plan task` or toggle plan mode to refine a plan using Read, Glob and Grep. Approve and execute in the current chat with its selected permissions. `/plan off` exits plan mode. |
+| Review changes | `/diff` compares the remote Git working tree with HEAD, including untracked files. `/diff path` selects a file. Double-click a line to open that revision at the selected line. Supports UTF-8 text up to 2 MiB. |
+| Export | `/export`, `/export md`, `/export html` or `/export pdf` saves loaded turns, attachment paths and approval decisions on Windows. HTML escapes the source text. PDF pages are images. Choose Markdown or HTML for selectable text. |
+
+Each message accepts up to 10 files totaling 32 MiB. PNG, JPEG, GIF and WebP images are limited to 5 MiB each. Clipboard screenshots become PNGs. Images go to Claude as image content. Other files are remote paths for the Read tool, subject to format and permission support. Chat-only mode cannot read those files.
+
+### Slash commands and inline panels
+
+Type `/` at the start of a message to search commands by name or description. Use arrows or Page Up/Down, then Tab or click to insert. Enter completes a partial command or submits a complete one. Esc closes the suggestions. The menu starts with common commands and then loads available commands and aliases from the remote CLI. It refreshes when directories or tool modes change. Available skills depend on the project, permissions and CLI version.
+
+- `/status`, `/config` and `/usage` open the selected tab in the current chat. Click a tab or press ← or → to switch. Press ↓ to enter Config options. Esc returns to the chat. Config changes can affect other server sessions. Use `/settings` for choices specific to this conversation.
+- `/stats` shows Stats, `/cost` opens cost details in Usage and `/context` displays the context breakdown. Account quotas come from the CLI. Session cost and duration cover the current CLI process.
+- `/model` opens the server’s model menu. Choose with arrows and Enter or click. You can also use `/model sonnet` or `/model haiku`. Changes apply to the next message while preserving session ID and context. Select the server default to reset.
+- `/effort`, `/output-style`, `/permissions` and `/fast` are saved per conversation with its history. Fast mode depends on the account and model and may incur additional usage. `/color` changes the model button color. `/focus` toggles the sidebar.
+- `/help` and `/skills` open inline. Navigate with arrows, Tab, Enter, Esc or on-screen buttons. In Help, Ctrl+F searches, and selecting a command fills the composer for confirmation. Panels support a single pasted line up to 2,048 characters.
+- CLI panels use short-lived remote tmux sessions for up to 30 minutes with the current directory, session ID and model. They allow read and search tools, or no tools in chat-only mode. Panel contents stay out of local chat history. Process-local changes expire when the panel closes.
+- `/clear` starts a new conversation and retains history. `/resume` opens server history. `/copy` copies the last reply. Other supported commands run on the server. Terminal output uses a fixed-width layout and normal model replies use Markdown.
+
+### Approvals and reconnects
+
+The default **逐次审批** (Approve each change) mode allows Read, Glob, Grep, Write and Edit with shell access disabled. Review the full path and diff before approving one request at a time. Rejecting, closing the window, a 15-minute timeout or a file change during review prevents that write. Edits are limited to UTF-8 text up to 2 MiB inside the working directory. Writes through symlinks are disallowed. CLI and organization rules still apply. Restricted mode may ignore custom user or project settings. Read-only and chat-only modes are also available.
+
+A remote Python process hosts the CLI for each turn without opening a listening port. Eleven reconnects by job ID and read offset with a maximum retry interval of 15 seconds. Closing the desktop window can leave work running. Reopen the unfinished local chat and select **重新接入 11 上的任务** to reconnect without resending the prompt. Jobs run for up to two hours. Restarting the server or removing a job prevents recovery.
+
+### Links, local data and privacy
+
+| Remote link or path | Windows behavior with the example configuration |
+| --- | --- |
+| `/home/demo` or `~/` | `\\files.example.org\demo` |
+| `/srv/shared` | `\\files.example.org\shared` |
+| Unmapped or unavailable share | Browse folders over SSH. Confirm to fetch a read-only copy up to 32 MiB. Changes are never uploaded automatically. |
+| HTTP or HTTPS | Open in the default Windows browser. |
+
+Paste a mapped UNC or network drive path to convert it to a Linux path. Right-click a file link to copy either path. Explorer opens shared folders. Windows file associations open common documents and images. Source, scripts, local HTML and unknown types open in Notepad. Open only trusted files. Markdown links, absolute paths, relative Markdown links and file URLs are supported. Wrap paths with spaces in inline code or use `[report](</home/demo/my report.pdf>)`. Line suffixes identify the file without jumping to a specific editor line.
+
+Local history is plaintext in `%LOCALAPPDATA%\Eleven\history.json`. Downloaded copies are in `%LOCALAPPDATA%\Eleven\Copies`. Eleven does not store SSH passwords, Claude credentials or proxy settings. Messages and context use the server’s Claude configuration. Remote events, approval diffs and attachments are kept under `~/.eleven/jobs` with user-only access. Starting a new job cleans up completed jobs older than seven days. Attachment links may then expire. The CLI retains its own history separately.
+
+### Appearance and usage
+
+The top-right menu includes rename, directories, diff and export. The gear controls theme, zoom and desktop notifications. Use Ctrl+wheel or Ctrl+plus/minus to zoom between 80% and 150%, and Ctrl+0 to reset. Click a notification to return to the chat. Notifications include chat titles, so consider disabling them during screen sharing.
+
+Context and Usage appear below the composer. Hover for details, click for panels or use ↻ to refresh. Context can be estimated while streaming. Usage refreshes every four minutes in the foreground and after replies when the last check is over a minute old. A dash means the CLI has no data.
+
+### Build and test
+
+Run `./Build.ps1` in PowerShell with the .NET 8 SDK to build and test `release/Eleven.exe`. For the installer, use NSIS 3 Unicode and run `./Package.ps1` with `makensis.exe` on PATH, or pass `-MakeNSIS 'C:\Tools\NSIS\makensis.exe'`. The installer, portable ZIP and checksums are written under `bin/dist/<version>/`.
+
+- Local checks use `--test` and `--test-desktop` for parsing, UI, paths, history and export. Tests write logs and screenshots in the working directory.
+- `--test-startup`, `--test-usage`, `--test-commands`, `--test-panels`, `--test-directories`, `--test-parallel` and `--test-remote` require a configured server. Some create temporary projects, upload files, start real sessions or consume model quota. See [TESTING.md](TESTING.md) for the test matrix in Chinese.
+
+### License and credits
+
+Eleven is released under the [MIT License](LICENSE). [Markdig](https://github.com/xoofx/markdig) renders Markdown. Markdig and .NET retain their own licenses and notices, included with the binaries. [CloudCLI](https://github.com/devbravo-ai/cloudcli) and [Claude Code Web](https://github.com/fafawlf/claude-code-web) were references during research. Eleven implements its own remote integration.
