@@ -1,14 +1,17 @@
 <Application x:Class="Eleven.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <Application.Resources>
-    <SolidColorBrush x:Key="Ink" Color="#252B29"/>
-    <SolidColorBrush x:Key="Muted" Color="#747A76"/>
-    <SolidColorBrush x:Key="Teal" Color="#146955"/>
+    <SolidColorBrush x:Key="CanvasBrush" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="RailBrush" Color="#F6F7F9"/>
     <SolidColorBrush x:Key="Surface" Color="#FFFFFF"/>
-    <SolidColorBrush x:Key="Soft" Color="#E8EFEB"/>
-    <SolidColorBrush x:Key="CanvasBrush" Color="#FCFCFA"/>
-    <SolidColorBrush x:Key="RailBrush" Color="#F1F3EF"/>
-    <SolidColorBrush x:Key="Edge" Color="#D6E0DA"/>
-    <SolidColorBrush x:Key="Selected" Color="#DDEEE6"/>
+    <SolidColorBrush x:Key="Ink" Color="#1E2229"/>
+    <SolidColorBrush x:Key="Muted" Color="#606975"/>
+    <SolidColorBrush x:Key="Teal" Color="#126957"/>
+    <SolidColorBrush x:Key="Soft" Color="#EFF1F5"/>
+    <SolidColorBrush x:Key="Edge" Color="#DDE1E8"/>
+    <SolidColorBrush x:Key="Selected" Color="#DFEEE9"/>
+    <SolidColorBrush x:Key="UserBubble" Color="#E7EEFC"/>
+    <SolidColorBrush x:Key="UserLabel" Color="#35558B"/>
+    <SolidColorBrush x:Key="MessageLink" Color="#2357AB"/>
     <SolidColorBrush x:Key="Primary" Color="#146955"/>
     <Style TargetType="TextBox">
       <Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="CaretBrush" Value="{DynamicResource Ink}"/>

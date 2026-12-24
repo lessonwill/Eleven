@@ -42,6 +42,8 @@ Windows 桌面客户端，通过 OpenSSH 使用 Linux 服务器上的 Claude Cod
 
 使用窗口顶部的 **Codex、ChatGPT、Claude Code、Claude** 切换。两个 CLI 只在 11 上运行，Windows 通过 OpenSSH 连接。网页使用 Microsoft Edge WebView2，分别登录，切换时保留当前页面。两个服务器入口的输入框和会话列表彼此独立。
 
+在两个 CLI 入口中，你的消息靠右显示，助手回复在左侧标明名称。拖动会话侧栏右边缘可调宽度，双击分隔线恢复默认值。两边的宽度分别保存。悬停在会话标题上可查看完整标题和目录。
+
 ### Codex
 
 在 11 上为 SSH 用户安装并登录 Codex CLI。确保非交互 SSH 命令能找到 `codex`，并支持 `codex app-server --listen stdio://`。首次选择 Codex 时连接，不需要在服务器开放端口。左侧可搜索已加载的会话标题和目录、加载更多、继续已有会话。打开历史会话时显示最近 60 轮，继续发送时使用原线程。
@@ -202,6 +204,8 @@ Eleven connects a Windows desktop to Claude Code running on a Linux server over 
 ### Four modes
 
 Use the title bar to switch between **Codex**, **ChatGPT**, **Claude Code** and **Claude**. The two CLIs run on the SSH server with separate conversation lists and drafts. The two websites have independent Microsoft Edge WebView2 profiles and retain their pages when switching.
+
+In both CLI views, your messages appear on the right and assistant replies are labeled on the left. Drag the right edge of the conversation sidebar to resize it. Double-click the divider to reset. Each CLI remembers its own width. Hover over a conversation to see the full title and directory.
 
 #### Codex on the SSH server
 

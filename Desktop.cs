@@ -25,6 +25,9 @@ internal sealed class DesktopOptions
         saved.Language=Normalize(saved.Language);
         return saved;
     }
+    internal const double InitialSidebar=268;
+    public double ClaudeSidebar {get;set;}=InitialSidebar;
+    public double CodexSidebar {get;set;}=InitialSidebar;
     public bool Dark {get;set;}
     public double Zoom {get;set;}=1;
     public bool Notifications {get;set;}=true;
@@ -72,12 +75,21 @@ public partial class MainWindow
     internal void ApplyTheme()
     {
         var palette=new (string key,string day,string night)[]{
-            ("CanvasBrush","#FCFCFA","#191E22"),("RailBrush","#F1F3EF","#14191D"),("Surface","#FFFFFF","#242B31"),
-            ("Ink","#252B29","#E8EEEC"),("Muted","#69736E","#AFBCBB"),("Teal","#146955","#7CDAC1"),
-            ("Soft","#E8EFEB","#2B383C"),("Edge","#D6E0DA","#39464B"),("Selected","#DDEEE6","#324C48")
+            ("CanvasBrush","#FFFFFF","#202124"),
+            ("RailBrush","#F6F7F9","#191A1D"),
+            ("Surface","#FFFFFF","#2F3035"),
+            ("Ink","#1E2229","#F3F4F6"),
+            ("Muted","#606975","#B2B6C1"),
+            ("Teal","#126957","#78D7BD"),
+            ("Soft","#EFF1F5","#323339"),
+            ("Edge","#DDE1E8","#41434B"),
+            ("Selected","#DFEEE9","#314B45"),
+            ("UserBubble","#E7EEFC","#343F56"),
+            ("UserLabel","#35558B","#B2CAFF"),
+            ("MessageLink","#2357AB","#ADC8FF")
         };
         foreach(var (key,day,night) in palette)Application.Current.Resources[key]=new SolidColorBrush((Color)ColorConverter.ConvertFromString(options.Dark?night:day));
-        ApplyZoom();Refresh();ShowHistory();ShowAttachments();
+        ApplyZoom();Refresh();ShowHistory();ShowAttachments();CxShowHistory();
     }
     void ApplyZoom()
     {

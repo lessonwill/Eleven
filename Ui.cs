@@ -36,6 +36,8 @@ internal static class Ui
         r["Ui.Back"]=L("后退","Back");
         r["Ui.Forward"]=L("前进","Forward");
         r["Ui.Retry"]=L("重试","Retry");
+        r["Ui.SpeakerYou"]=L("你","You");
+        r["Ui.ResizeHistory"]=L("拖动调整侧栏宽度，双击恢复默认。","Drag to resize the sidebar. Double-click to reset.");
         r["Ui.NewChat"] = L("新对话", "New chat");
         r["Ui.Commands"] = L("Claude Code  /  命令", "Claude Code  /  Commands");
         r["Ui.CommandKeys"] = L("↑ ↓ 选择     Tab 补全     Enter 确认     Esc 关闭", "↑ ↓ Select     Tab Complete     Enter Confirm     Esc Close");

@@ -72,10 +72,10 @@ public partial class MainWindow
             var run=running.GetValueOrDefault(item.Id);
             string info=run?.Review!=null?L("待审批", "Needs approval"):run!=null?L("运行中", "Running"):saved?.Messages.LastOrDefault()?.Job!=null?L("待重连", "Disconnected"):unread.Contains(item.Id)?L("新回复", "New reply"):
                 (remote.ContainsKey(item.Id)?"11":L("本机", "Local"))+(item.Modified>0?" · "+DateTimeOffset.FromUnixTimeSeconds(item.Modified).ToLocalTime().ToString("MM/dd HH:mm"):"");
-            var stack=new StackPanel{Width=148};
+            var stack=new StackPanel();
             stack.Children.Add(new TextBlock{Text=item.Title,TextTrimming=TextTrimming.CharacterEllipsis,FontSize=13,FontWeight=FontWeights.Medium});
             stack.Children.Add(new TextBlock{Text=info+"  "+Path.GetFileName(item.Folder.TrimEnd('/')),FontSize=11,TextTrimming=TextTrimming.CharacterEllipsis,Margin=new Thickness(0,3,0,0),Foreground=(Brush)FindResource(run!=null||unread.Contains(item.Id)?"Teal":"Muted")});
-            var open=new Button{Content=stack,Padding=new Thickness(8,6,1,6),HorizontalContentAlignment=HorizontalAlignment.Left,ToolTip=item.Title+"\n"+item.Folder+"\n"+item.Id,IsEnabled=!loadingSession,Tag=item.Id};
+            var open=new Button{Content=stack,Padding=new Thickness(8,6,1,6),HorizontalContentAlignment=HorizontalAlignment.Stretch,ToolTip=SessionTip(item.Title,item.Folder,item.Id.ToString()),IsEnabled=!loadingSession,Tag=item.Id};
             if(item.Id==current.Id)open.Background=SelectedBrush;
             open.Click+=(_,_)=>{
                 if(saved!=null && (!remote.ContainsKey(item.Id)||(!serverView && remote[item.Id].Modified<=saved.Modified+2)||run!=null||saved.Messages.LastOrDefault()?.Job!=null))

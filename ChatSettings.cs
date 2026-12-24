@@ -202,8 +202,7 @@ public partial class MainWindow
     }
     void ApplyFocus()
     {
-        Rail.Width=new GridLength(Prefs.Focus?0:244);
-        Side.Visibility=Prefs.Focus?Visibility.Collapsed:Visibility.Visible;
+        SetRailVisible(!Prefs.Focus);
     }
     bool IsSessionSetting(string name,string arg)
     {

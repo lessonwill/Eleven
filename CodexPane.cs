@@ -132,7 +132,7 @@ public partial class MainWindow
                 string id=Field(t,"id"),label=Field(t,"name");
                 if(id=="" || cxThreads.Any(x=>x.Id==id))continue;
                 if(label=="")label=Field(t,"preview").ReplaceLineEndings(" ").Trim();
-                cxThreads.Add(new(id,label==""?id:label[..Math.Min(label.Length,180)],Field(t,"cwd")));
+                cxThreads.Add(new(id,label==""?id:label,Field(t,"cwd")));
             }
             CxShowHistory();
         }
@@ -148,7 +148,7 @@ public partial class MainWindow
         foreach(var item in cxThreads.Where(t=>(t.Title+" "+t.Folder).Contains(query,StringComparison.OrdinalIgnoreCase)))
         {
             var label=new TextBlock{Text=item.Title,TextTrimming=TextTrimming.CharacterEllipsis,FontSize=13};
-            var button=new Button{Content=label,HorizontalContentAlignment=HorizontalAlignment.Stretch,ToolTip=item.Title+"\n"+item.Folder,
+            var button=new Button{Content=label,HorizontalContentAlignment=HorizontalAlignment.Stretch,ToolTip=SessionTip(item.Title,item.Folder),
                 Padding=new Thickness(9,9,9,9),Background=item.Id==cxId?SelectedBrush:Brushes.Transparent};
             button.Click+=(_,_)=>CxRead(item);
             CxHistory.Children.Add(button);
@@ -202,11 +202,19 @@ public partial class MainWindow
     }
     RichTextBox CxBubble(string text,bool user)
     {
-        CxMessages.Children.Add(new TextBlock{Text=user?L("你","You"):"Codex",FontWeight=FontWeights.SemiBold,
-            Foreground=user?MutedBrush:Resource("Teal"),Margin=new Thickness(0,15,0,6)});
         var view=Format.Area();
-        CxMessages.Children.Add(view);
-        CxRender(view,text);
+        if(user)
+        {
+            var folder=cxDir;
+            new Format(folder,raw=>Open(raw,folder)).Render(view,text,true);
+            CxMessages.Children.Add(QuestionBubble(view,text));
+        }
+        else
+        {
+            CxMessages.Children.Add(AssistantHeader(true));
+            CxMessages.Children.Add(view);
+            CxRender(view,text);
+        }
         CxWelcome.Visibility=Visibility.Collapsed;
         return view;
     }

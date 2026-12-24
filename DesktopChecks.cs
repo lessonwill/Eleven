@@ -88,6 +88,52 @@ public partial class MainWindow
             AssertDesktop(type switch{"pdf"=>plain.StartsWith("%PDF-1.4")&&plain.Contains("/Type /Page ")&&plain.EndsWith("%%EOF\n"),
                 "html"=>plain.Contains("&lt;script&gt;")&&!plain.Contains("<script>")&&plain.Contains("长文本"),_=>plain.Contains(L("## 你","## You"))&&plain.Contains("分页验证")},"Export "+type);
         }
+        CheckConversationLayout();
+    }
+    void CheckConversationLayout()
+    {
+        ApplyLanguage(SimplifiedChinese);
+        string title="下周产品评审会议的议程、负责人和待确认事项";
+        const string question="请把下周的评审安排整理一下，标出每项的负责人。";
+        const string answer="建议把评审分成两部分。\n\n- **周一**　产品组确认需求范围。\n- **周三**　设计组演示交互原型。";
+        const string followup="周三改到下午。";
+        const string reply="已将原型演示调整到 **周三下午 2 点**，周一的安排不变。";
+        var sample=new Chat{Caption=title,Messages=[new(){Question=question,Answer=answer},new(){Question=followup,Answer=reply}]};
+        chats.Insert(0,sample);
+        SelectChat(sample);
+        InitSidebars();
+        CxPaint();
+        Checks.Render(Frame,"speakers-claude-light.png");
+        void Drag(GridSplitter grip,double dx)
+        {
+            grip.RaiseEvent(new System.Windows.Controls.Primitives.DragStartedEventArgs(0,0){RoutedEvent=System.Windows.Controls.Primitives.Thumb.DragStartedEvent});
+            grip.RaiseEvent(new System.Windows.Controls.Primitives.DragDeltaEventArgs(dx,0){RoutedEvent=System.Windows.Controls.Primitives.Thumb.DragDeltaEvent});
+            grip.RaiseEvent(new System.Windows.Controls.Primitives.DragCompletedEventArgs(dx,0,false){RoutedEvent=System.Windows.Controls.Primitives.Thumb.DragCompletedEvent});
+            Frame.UpdateLayout();
+        }
+        Drag(ClaudeGrip,96);
+        AssertDesktop(options.ClaudeSidebar>340 && options.CodexSidebar==DesktopOptions.InitialSidebar,"Claude sidebar drag");
+        Toggle(this,new RoutedEventArgs());Toggle(this,new RoutedEventArgs());
+        AssertDesktop(Rail.Width.Value==options.ClaudeSidebar,"Width retained after collapse");
+        options.Dark=true;ApplyTheme();
+        Checks.Render(Frame,"speakers-claude-dark.png");
+        SwitchApp(CodexTab);
+        cxDir=Remote.Home;
+        cxThreads.Add(new("one",title,cxDir));
+        cxThreads.Add(new("two","客户端布局与键盘导航",cxDir));
+        CxSelect("one",title,cxDir);
+        CxConnection.Text="已连接";
+        CxBubble(question,true);CxBubble(answer,false);
+        CxBubble(followup,true);CxBubble(reply,false);
+        CxPaint();
+        Checks.Render(Frame,"speakers-codex-dark.png");
+        Drag(CodexGrip,56);
+        var restored=JsonSerializer.Deserialize<DesktopOptions>(JsonSerializer.Serialize(options))!;
+        AssertDesktop(restored.CodexSidebar>300 && restored.CodexSidebar<restored.ClaudeSidebar,"Independent sidebar preferences");
+        options.Dark=false;ApplyTheme();
+        Checks.Render(Frame,"speakers-codex-light.png");
+        AssertDesktop(CxMessages.Children[0] is Border && CxMessages.Children[1] is WrapPanel && CxMessages.Children[2] is RichTextBox,"Codex speaker layout");
+        ShowCode();
     }
     void CheckLanguages()
     {

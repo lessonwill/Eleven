@@ -4,7 +4,74 @@
     UseLayoutRounding="True" TextOptions.TextFormattingMode="Display" PreviewKeyDown="WindowKey"
     AllowDrop="True" PreviewDragOver="DragFiles" PreviewDrop="DropFiles">
   <WindowChrome.WindowChrome><WindowChrome CaptionHeight="42" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0"/></WindowChrome.WindowChrome>
-  <Grid x:Name="Frame" Background="{DynamicResource CanvasBrush}">
+  <Grid x:Name="Frame" Background="{DynamicResource CanvasBrush}" SizeChanged="FitSidebars">
+    <Grid.Resources>
+      <Style TargetType="ScrollBar">
+        <Style.Triggers>
+          <Trigger Property="Orientation" Value="Vertical">
+            <Setter Property="Width" Value="11"/>
+            <Setter Property="Template">
+              <Setter.Value>
+                <ControlTemplate TargetType="ScrollBar">
+                  <Grid Background="Transparent">
+                    <Track x:Name="PART_Track" IsDirectionReversed="True" Orientation="Vertical">
+                      <Track.Resources>
+                        <Style TargetType="RepeatButton">
+                          <Setter Property="Focusable" Value="False"/>
+                          <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate></Setter.Value></Setter>
+                        </Style>
+                      </Track.Resources>
+                      <Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand"/></Track.DecreaseRepeatButton>
+                      <Track.Thumb>
+                        <Thumb MinHeight="22">
+                          <Thumb.Template>
+                            <ControlTemplate TargetType="Thumb">
+                              <Border Background="Transparent" Padding="3,2">
+                                <Border x:Name="Handle" Background="{DynamicResource Muted}" CornerRadius="3" Opacity="0.45"/>
+                              </Border>
+                              <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Handle" Property="Opacity" Value="0.9"/></Trigger>
+                              </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                          </Thumb.Template>
+                        </Thumb>
+                      </Track.Thumb>
+                      <Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand"/></Track.IncreaseRepeatButton>
+                    </Track>
+                  </Grid>
+                </ControlTemplate>
+              </Setter.Value>
+            </Setter>
+          </Trigger>
+        </Style.Triggers>
+      </Style>
+      <Style TargetType="GridSplitter">
+        <Setter Property="Width" Value="7"/>
+        <Setter Property="HorizontalAlignment" Value="Right"/>
+        <Setter Property="VerticalAlignment" Value="Stretch"/>
+        <Setter Property="ResizeDirection" Value="Columns"/>
+        <Setter Property="ResizeBehavior" Value="CurrentAndNext"/>
+        <Setter Property="KeyboardIncrement" Value="12"/>
+        <Setter Property="Panel.ZIndex" Value="5"/>
+        <Setter Property="Cursor" Value="SizeWE"/>
+        <Setter Property="ToolTip" Value="{DynamicResource Ui.ResizeHistory}"/>
+        <Setter Property="AutomationProperties.Name" Value="{DynamicResource Ui.ResizeHistory}"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="GridSplitter">
+              <Grid Background="Transparent">
+                <Border x:Name="GripLine" Width="3" Height="42" CornerRadius="1.5" Background="{DynamicResource Edge}"/>
+              </Grid>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="GripLine" Property="Background" Value="{DynamicResource Teal}"/></Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="GripLine" Property="Background" Value="{DynamicResource Teal}"/></Trigger>
+                <Trigger Property="IsDragging" Value="True"><Setter TargetName="GripLine" Property="Background" Value="{DynamicResource Teal}"/><Setter TargetName="GripLine" Property="Height" Value="Auto"/></Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+    </Grid.Resources>
     <Grid.RowDefinitions><RowDefinition Height="48"/><RowDefinition/></Grid.RowDefinitions>
     <Border Background="{DynamicResource RailBrush}" BorderBrush="{DynamicResource Edge}" BorderThickness="0,0,0,1">
       <Grid Margin="14,0,8,0">
@@ -42,7 +109,7 @@
       </Grid>
     </Border>
     <Grid Grid.Row="1" x:Name="CodeSurface">
-    <Grid.ColumnDefinitions><ColumnDefinition Width="244" x:Name="Rail"/><ColumnDefinition/></Grid.ColumnDefinitions>
+    <Grid.ColumnDefinitions><ColumnDefinition Width="268" MinWidth="224" x:Name="Rail"/><ColumnDefinition/></Grid.ColumnDefinitions>
     <Border Background="{DynamicResource RailBrush}" BorderBrush="{DynamicResource Edge}" BorderThickness="0,0,1,0" ClipToBounds="True" x:Name="Side">
       <Grid Margin="14,0">
         <Grid.RowDefinitions>
@@ -71,7 +138,7 @@
             <Button x:Name="RemoteTab" Click="LoadSessions" Content="{DynamicResource Ui.ServerHistory}" FontSize="13" ToolTip="{DynamicResource Ui.ServerHistoryHint}"/>
           </UniformGrid>
         </DockPanel>
-        <ScrollViewer Grid.Row="4" x:Name="HistoryScroll" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="History"/></ScrollViewer>
+        <ScrollViewer Grid.Row="4" x:Name="HistoryScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="History"/></ScrollViewer>
         <Border Grid.Row="5" BorderBrush="{DynamicResource Edge}" BorderThickness="0,1,0,0" Padding="0,12" Margin="0,8,0,0">
           <DockPanel>
             <Button Style="{StaticResource Icon}" Content="&#xE72C;" DockPanel.Dock="Right" ToolTip="{DynamicResource Ui.CheckConnection}" Click="Reconnect"/>
@@ -84,6 +151,7 @@
         </Border>
       </Grid>
     </Border>
+    <GridSplitter x:Name="ClaudeGrip" DragCompleted="RailDragged" KeyUp="RailKey" MouseDoubleClick="ResetRail"/>
     <Grid Grid.Column="1">
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <StackPanel>
@@ -290,7 +358,7 @@
       </StackPanel>
     </Grid>
     <Grid Grid.Row="1" x:Name="CodexSurface" Visibility="Collapsed">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="244"/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="268" MinWidth="224" x:Name="CxRail"/><ColumnDefinition/></Grid.ColumnDefinitions>
       <Border Background="{DynamicResource RailBrush}" BorderBrush="{DynamicResource Edge}" BorderThickness="0,0,1,0" Padding="14,0">
         <DockPanel>
           <DockPanel DockPanel.Dock="Top" Height="60">
@@ -309,9 +377,10 @@
             <StackPanel><TextBlock Text="Codex CLI   ·   SSH  11" FontWeight="SemiBold"/>
               <TextBlock x:Name="CxConnection" TextWrapping="Wrap" FontSize="12" Margin="0,4,0,0" Foreground="{DynamicResource Teal}"/></StackPanel>
           </Border>
-          <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="CxHistory"/></ScrollViewer>
+          <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="CxHistory"/></ScrollViewer>
         </DockPanel>
       </Border>
+      <GridSplitter x:Name="CodexGrip" DragCompleted="RailDragged" KeyUp="RailKey" MouseDoubleClick="ResetRail"/>
       <DockPanel Grid.Column="1" Margin="22,0">
         <DockPanel DockPanel.Dock="Top" Height="56">
           <Button DockPanel.Dock="Right" x:Name="CxModel" Background="{DynamicResource Soft}" Foreground="{DynamicResource Teal}" Content="{DynamicResource Ui.ModelDefault}" VerticalAlignment="Center" Click="CxModelMenu" MaxWidth="190"/>

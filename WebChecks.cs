@@ -20,6 +20,11 @@ public partial class MainWindow
         Show();
         try
         {
+            Rail.Width=new GridLength(326);
+            CxRail.Width=new GridLength(375);
+            RememberRail(ClaudeGrip);RememberRail(CodexGrip);
+            var saved=DesktopOptions.Load();
+            AssertDesktop(saved.ClaudeSidebar==326 && saved.CodexSidebar==375,"Sidebar widths saved in isolated desktop settings");
             var chat=current;
             Prompt.Text="draft";Prompt.CaretIndex=5;
             AssertDesktop(WebEndpoint.Valid("proxy.example.org",3128) && !WebEndpoint.Valid("proxy --no-proxy-server",3128)

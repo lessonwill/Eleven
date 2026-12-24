@@ -45,7 +45,7 @@ public partial class MainWindow : Window
         PreviewMouseDown+=(_,e)=>{
             if(codeMode && !Suggestions.IsMouseOver && !Prompt.IsMouseOver)HideSettings();
         };
-        Loaded+=(_,_)=>{if(!webTest)StartCode();};
+        Loaded+=(_,_)=>{InitSidebars();if(!webTest)StartCode();};
     }
     async void StartCode()
     {
@@ -161,20 +161,14 @@ public partial class MainWindow : Window
         var fmt=new Format(folder,raw=>Open(raw,folder));
         var question=Format.Area();
         fmt.Render(question,t.Question,true);
-        var measure=new FormattedText(t.Question,System.Globalization.CultureInfo.CurrentCulture,FlowDirection.LeftToRight,
-            new Typeface(question.FontFamily,FontStyles.Normal,FontWeights.Normal,FontStretches.Normal),16,Brushes.Black,VisualTreeHelper.GetDpi(this).PixelsPerDip);
-        var bubble=new Border{Background=Soft,CornerRadius=new CornerRadius(16),
-            Padding=new Thickness(14,9,14,9),Margin=new Thickness(38,15,0,20),HorizontalAlignment=HorizontalAlignment.Right,Child=question,MaxWidth=Math.Clamp(measure.Width+48,70,630)};
-        Messages.Children.Add(bubble);
+        Messages.Children.Add(QuestionBubble(question,t.Question));
         foreach(var path in t.Files)
         {
             var file=new Button{Content=L("附件   ", "Attachment   ")+Path.GetFileName(path),HorizontalAlignment=HorizontalAlignment.Right,ToolTip=path,Foreground=(Brush)FindResource("Teal")};
             file.Click+=(_,_)=>Open(path);
             Messages.Children.Add(file);
         }
-        var bar=new WrapPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(0,0,0,6)};
-        bar.Children.Add(new ContentControl{ContentTemplate=(DataTemplate)FindResource("Mark"),Width=24,Height=24});
-        bar.Children.Add(new TextBlock{Text="Claude",FontSize=15,FontWeight=FontWeights.SemiBold,Margin=new Thickness(8,0,12,0),VerticalAlignment=VerticalAlignment.Center});
+        var bar=AssistantHeader(false);
         var copy=new Button{Content="\uE8C8",Style=(Style)FindResource("Icon"),ToolTip=L("复制回复", "Copy reply"),Width=28,Height=28,FontSize=13};
         copy.Click+=(_,_)=>{try{Clipboard.SetText(t.Answer); copy.Content="\uE73E";}catch(Exception ex){Notice.Text=ex.Message;}};
         bar.Children.Add(copy);
@@ -330,7 +324,7 @@ public partial class MainWindow : Window
         UpdateChoices(false);
     }
     void Suggest(object s,RoutedEventArgs e){Prompt.Text=(string)((Button)s).Tag;Prompt.CaretIndex=Prompt.Text.Length;Prompt.Focus();}
-    void Toggle(object sender,RoutedEventArgs e){bool show=Rail.Width.Value==0;Rail.Width=new GridLength(show?244:0);Side.Visibility=show?Visibility.Visible:Visibility.Collapsed;}
+    void Toggle(object sender,RoutedEventArgs e)=>SetRailVisible(Side.Visibility!=Visibility.Visible);
     void Minimize(object sender,RoutedEventArgs e)=>WindowState=WindowState.Minimized;
     void Maximize(object sender,RoutedEventArgs e)=>WindowState=WindowState==WindowState.Maximized?WindowState.Normal:WindowState.Maximized;
     void ExitApp(object sender,RoutedEventArgs e)=>Close();

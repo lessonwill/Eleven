@@ -13,22 +13,26 @@ using Paragraph=System.Windows.Documents.Paragraph;
 namespace Eleven;
 internal sealed class Format(string folder, Action<string> open)
 {
-    static Brush Accent=>(Brush)Application.Current.FindResource("Teal");
-    static Brush Paper=>(Brush)Application.Current.FindResource("Soft");
     static readonly Regex targets=new(@"「/[^」\r\n]+」|(?i:https?://)[^\s<>""'“”‘’。，；！？、）]+|(?<![\p{L}\p{N}_:/])(?:(?:file://|sandbox:|~|\.\.?)?/(?!/))[^\s<>""'“”‘’。，；！？、（）\[\]{}]+",RegexOptions.Compiled);
-    public static RichTextBox Area() => new(){
-        Background=Brushes.Transparent,BorderThickness=new Thickness(0),Padding=new Thickness(0),
-        IsReadOnly=true,IsDocumentEnabled=true,FontSize=16,IsUndoEnabled=false,
-        VerticalScrollBarVisibility=ScrollBarVisibility.Disabled,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,
-        Foreground=(Brush)Application.Current.FindResource("Ink"), FontFamily=new FontFamily("Segoe UI, Microsoft YaHei UI")
-    };
+    public static RichTextBox Area()
+    {
+        var view=new RichTextBox{
+            Background=Brushes.Transparent,BorderThickness=new Thickness(0),Padding=new Thickness(0),
+            IsReadOnly=true,IsDocumentEnabled=true,FontSize=16,IsUndoEnabled=false,
+            VerticalScrollBarVisibility=ScrollBarVisibility.Disabled,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,
+            FontFamily=new FontFamily("Segoe UI, Microsoft YaHei UI")
+        };
+        view.SetResourceReference(Control.ForegroundProperty,"Ink");
+        return view;
+    }
     public Action<string>? PickCommand {get;set;}
     Inline Link(string label,string raw)
     {
         string? web=Links.Web(raw);
         string? path=web==null ? Links.Resolve(raw,folder):null;
         if(web==null && path==null) return new Run(label);
-        var link=new Hyperlink(new Run(label)) {Foreground=Accent,ToolTip=web ?? Links.Map(path!) ?? ("SSH · 11  "+path)};
+        var link=new Hyperlink(new Run(label)) {ToolTip=web ?? Links.Map(path!) ?? ("SSH · 11  "+path)};
+        link.SetResourceReference(TextElement.ForegroundProperty,"MessageLink");
         if(path!=null)
         {
             var menu=new ContextMenu();
@@ -89,7 +93,8 @@ internal sealed class Format(string folder, Action<string> open)
                     dest.Add(Link(string.IsNullOrEmpty(label)?l.Url??"":label,l.Url??"")); break;
                 case AutolinkInline a: dest.Add(Link(a.Url,a.Url));break;
                 case CodeInline c:
-                    var span=new Span{Background=Paper,FontFamily=new FontFamily("Consolas, Microsoft YaHei UI"),FontSize=15};
+                    var span=new Span{FontFamily=new FontFamily("Consolas, Microsoft YaHei UI"),FontSize=15};
+                    span.SetResourceReference(TextElement.BackgroundProperty,"Soft");
                     Text(span.Inlines,c.Content,true); dest.Add(span);break;
                 case EmphasisInline e:
                     Span em=e.DelimiterCount==2?new Bold():new Italic();
@@ -112,7 +117,7 @@ internal sealed class Format(string folder, Action<string> open)
                 foreach(var child in group) {Append(doc,child,group is QuoteBlock?"│  ":prefix,indent);prefix="";}
                 return;
             case CodeBlock code:
-                p.Background=Paper;p.Padding=new Thickness(12,8,12,8);p.FontFamily=new FontFamily("Consolas, Microsoft YaHei UI");
+                p.SetResourceReference(TextElement.BackgroundProperty,"Soft");p.Padding=new Thickness(12,8,12,8);p.FontFamily=new FontFamily("Consolas, Microsoft YaHei UI");
                 p.FontSize=14;p.LineHeight=22;Text(p.Inlines,code.Lines.ToString());break;
             case LeafBlock leaf:
                 if(leaf is HeadingBlock h) {p.FontWeight=FontWeights.SemiBold;p.FontSize=h.Level<=2?21:18;p.LineHeight=31;}
