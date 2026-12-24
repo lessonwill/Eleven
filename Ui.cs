@@ -25,6 +25,17 @@ internal static class Ui
     {
         chinese = UseChinese(choice, CultureInfo.CurrentUICulture);
         var r = Application.Current.Resources;
+        r["Ui.CxApproval"]=L("Codex 请求授权","Codex requests approval");
+        r["Ui.CxAllow"]=L("仅允许这一次","Allow once");
+        r["Ui.CxDeny"]=L("拒绝","Decline");
+        r["Ui.CxPrompt"]=L("向 Codex 提问，输入 / 查看命令","Ask Codex, or type / for commands");
+        r["Ui.CxPolicy"]=L("只读沙箱 · 扩展权限需确认","Read-only sandbox · Ask before elevation");
+        r["Ui.CxFiles"]=L("添加文件或图片","Attach files or images");
+        r["Ui.CxWelcome"]=L("在 11 上新建任务，或从左侧继续已有会话。","Start a task on 11 or resume a conversation from the sidebar.");
+        r["Ui.WebProxy"]=L("网页代理设置","Web proxy settings");
+        r["Ui.Back"]=L("后退","Back");
+        r["Ui.Forward"]=L("前进","Forward");
+        r["Ui.Retry"]=L("重试","Retry");
         r["Ui.NewChat"] = L("新对话", "New chat");
         r["Ui.Commands"] = L("Claude Code  /  命令", "Claude Code  /  Commands");
         r["Ui.CommandKeys"] = L("↑ ↓ 选择     Tab 补全     Enter 确认     Esc 关闭", "↑ ↓ Select     Tab Complete     Enter Confirm     Esc Close");
@@ -34,7 +45,7 @@ internal static class Ui
         r["Ui.Line"] = L("行", "Line");
         r["Ui.WorkingTree"] = L("工作区", "Working tree");
         r["Ui.Send"] = L("发送", "Send");
-        r["Ui.Preferences"] = L("语言、外观、通知与更新", "Language, appearance, notifications and updates");
+        r["Ui.Preferences"] = L("语言、外观、通知、网页代理与更新", "Language, appearance, notifications, web proxy and updates");
         r["Ui.Search"] = L("搜索对话", "Search chats");
         r["Ui.RefreshIndex"] = L("重新读取 11 的会话索引", "Refresh session list from 11");
         r["Ui.All"] = L("全部", "All");

@@ -16,9 +16,9 @@ public partial class MainWindow
 
     Func<string>? RestartBlocker()
     {
-        if(running.Count>0 || loadingSession || inPanel || (toolOpen && paintUpdateSettings==null))
+        if(cxWorking || running.Count>0 || loadingSession || inPanel || (toolOpen && paintUpdateSettings==null))
             return ()=>L("请等任务完成并退出交互面板后再更新。","Finish active tasks and close interactive panels before updating.");
-        if(Prompt.Text!="" || attachments.Count>0 || drafts.Any(d=>d.Key!=current && chats.Contains(d.Key)
+        if(cxDrafts.Count>0 || CxInput.Text!="" || cxFiles.Count>0 || Prompt.Text!="" || attachments.Count>0 || drafts.Any(d=>d.Key!=current && chats.Contains(d.Key)
             && (d.Value.Item1!="" || d.Value.Item2.Count>0)))
             return ()=>L("有未发送的草稿或附件，请先发送或清空。","Send or clear unsent drafts and attachments before restarting.");
         if(!saving)return ()=>L("历史记录无法保存，已暂停更新。","Update paused because chat history cannot be saved.");

@@ -6,8 +6,9 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <NuGetAudit>false</NuGetAudit>
+    <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
     <AssemblyName>Eleven</AssemblyName>
-    <Version>1.3.0</Version>
+    <Version>1.5.0</Version>
     <Authors>lessonwill</Authors>
     <Copyright>Copyright (c) 2026 lessonwill</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
@@ -17,7 +18,8 @@
     <EmbeddedResource Include="bridge.py" />
     <EmbeddedResource Include="commands.py" />
     <EmbeddedResource Include="desktop.py" />
-    <EmbeddedResource Include="Eleven.ico" LogicalName="Eleven.TestIcon"/>
+    <EmbeddedResource Include="Eleven.ico" LogicalName="Eleven.TestIcon" />
     <PackageReference Include="Markdig" Version="0.41.3" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
   </ItemGroup>
 </Project>

@@ -19,6 +19,9 @@ release/
 connection.json
 connection.local.json
 desktop.json
+web-proxy.json
+ClaudeWeb/
+ChatGPTWeb/
 history.json*
 .ssh/
 .claude/

@@ -52,7 +52,7 @@ public partial class MainWindow
     void StartDesktop()
     {
         ApplyTheme();
-        PreviewMouseWheel+=(_,e)=>{if(Keyboard.Modifiers==ModifierKeys.Control){e.Handled=true;Zoom(e.Delta>0?.1:-.1);}};
+        PreviewMouseWheel+=(_,e)=>{if(!webMode && Keyboard.Modifiers==ModifierKeys.Control){e.Handled=true;Zoom(e.Delta>0?.1:-.1);}};
         _=ReloadSessions();RefreshUsage();ScheduleContext();
         meterTimer.Tick+=(_,_)=>{if(IsActive){RefreshUsage();ScheduleContext();}};
         meterTimer.Start();
@@ -118,6 +118,7 @@ public partial class MainWindow
         var hint=new TextBlock{TextWrapping=TextWrapping.Wrap,Margin=new Thickness(10)};
         var test=ActionButton("",()=>Notify(current,L("桌面通知已就绪","Desktop notifications are ready"),true));
         var updates=CreateUpdateSettings();
+        var proxy=ActionButton("",()=>{});
         var row=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Center,Margin=new Thickness(0,12,0,4)};
         foreach(string id in new[]{SystemLanguage,SimplifiedChinese,English})
         {
@@ -149,9 +150,12 @@ public partial class MainWindow
                 "Ctrl + mouse wheel to zoom. Ctrl + 0 to reset.\nReceive a notification when a background task finishes, fails or needs approval.");
             hint.Foreground=MutedBrush;
             test.Content=L("发送测试通知","Send test notification");
+            proxy.Content=ProxyCaption;
+            proxy.Background=Soft;
             PaintUpdates();
             foreach(Button b in row.Children.OfType<Button>().Append(theme).Append(alerts).Append(test))b.Background=Soft;
         }
+        proxy.Click+=(s,args)=>{EditProxy(s,args);Paint();};
         theme.Click+=(_,_)=>{options.Dark=!options.Dark;ApplyTheme();Paint();SaveOptions();};
         alerts.Click+=(_,_)=>{options.Notifications=!options.Notifications;Paint();SaveOptions();};
         reset.Click+=(_,_)=>{Zoom(0);Paint();};
@@ -159,7 +163,7 @@ public partial class MainWindow
         row.Children.Add(scale);
         row.Children.Add(ActionButton("＋",()=>{Zoom(.1);Paint();}));
         row.Children.Add(reset);
-        foreach(UIElement item in new UIElement[]{language,choices,theme,alerts,row,hint,test,updates})box.Children.Add(item);
+        foreach(UIElement item in new UIElement[]{language,choices,theme,alerts,row,hint,test,proxy,updates})box.Children.Add(item);
         ShowTool("",new ScrollViewer{Content=box,VerticalScrollBarVisibility=ScrollBarVisibility.Auto},()=>paintUpdateSettings=null);
         Paint();
     }
@@ -176,6 +180,7 @@ public partial class MainWindow
             pop.Close();
             if(WindowState==WindowState.Minimized)WindowState=WindowState.Normal;
             Activate();
+            if(!codeMode)ShowCode();
             if(!inPanel&&!toolOpen&&!loadingSession && chats.Contains(chat))SelectChat(chat);
         };
         pop.Content=btn;return pop;

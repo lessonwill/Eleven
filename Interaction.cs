@@ -138,7 +138,7 @@ public partial class MainWindow
     }
     void InteractionText(object sender,TextCompositionEventArgs e)
     {
-        if(HelpSearch.IsKeyboardFocusWithin)return;
+        if(!codeMode || HelpSearch.IsKeyboardFocusWithin)return;
         if(!ready||Interaction.Visibility!=Visibility.Visible)return;
         if(e.Text.Length>0&&!e.Text.Any(char.IsControl))panelKeys?.Writer.TryWrite(JsonSerializer.Serialize(new{text=e.Text}));
         e.Handled=true;

@@ -7,6 +7,13 @@ try {
     Copy-Item -LiteralPath 'LICENSE','Markdig-LICENSE.txt','README.md','connection.example.json' -Destination $OutputDir
     $assets=Get-Content obj/project.assets.json -Raw | ConvertFrom-Json
     $packages=$assets.packageFolders.PSObject.Properties.Name | Select-Object -First 1
+    # Keep the existing eight-file update format, including SDK notices in the packaged guide.
+    $webview = $assets.libraries.PSObject.Properties.Name | Where-Object { $_ -like 'Microsoft.Web.WebView2/*' } | Select-Object -First 1
+    if (!$webview) { throw 'Missing WebView2 SDK' }
+    foreach ($notice in 'LICENSE.txt','NOTICE.txt') {
+        $body=Get-Content -Raw -LiteralPath (Join-Path $packages "$webview/$notice") -Encoding utf8
+        Add-Content -LiteralPath (Join-Path $OutputDir 'README.md') -Value ("`n## Microsoft WebView2 SDK "+$notice+"`n`n~~~`n"+$body+"`n~~~") -Encoding utf8
+    }
     foreach ($name in @('microsoft.netcore.app.runtime.win-x64','microsoft.windowsdesktop.app.runtime.win-x64')){
         $relative=$assets.targets.'net8.0-windows7.0/win-x64'.PSObject.Properties.Name | Where-Object { $_ -like "$name/*" } | Select-Object -First 1
         if(!$relative){$relative=$assets.project.frameworks.'net8.0-windows7.0'.downloadDependencies | Where-Object {$_.name -eq $name} | ForEach-Object { "$name/" + (($_.version.Split(',')[0]).Trim('[',' ')) }}

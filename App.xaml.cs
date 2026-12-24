@@ -8,6 +8,35 @@ public partial class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        if(e.Args.Length==1 && e.Args[0] is "--test-codex" or "--test-codex-turn")
+        {
+            ShutdownMode=ShutdownMode.OnExplicitShutdown;
+            Links.ConfigureTestDirectory();
+            ApplyLanguage(SystemLanguage);
+            try
+            {
+                await ConnectionProfile.Load();
+                await new MainWindow().TestCodex(e.Args[0]=="--test-codex-turn");
+                Shutdown(0);
+            }
+            catch(Exception ex){System.IO.File.AppendAllText("desktop-checks.log",ex.ToString());Shutdown(1);}
+            return;
+        }
+        if(e.Args.Length==1 && e.Args[0] is "--test-web" or "--test-web-live")
+        {
+            ShutdownMode=ShutdownMode.OnExplicitShutdown;
+            var live=WebEndpoint.Read(WebEndpoint.Config);
+            Links.ConfigureTestDirectory();
+            ConnectionProfile.UseFixture();
+            ApplyLanguage(SystemLanguage);
+            try
+            {
+                await new MainWindow().TestWeb(live,e.Args[0]=="--test-web-live");
+                Shutdown(0);
+            }
+            catch(Exception ex){System.IO.File.AppendAllText("desktop-checks.log",ex.ToString());Shutdown(1);}
+            return;
+        }
         if(e.Args is ["--test-download"])
         {
             ShutdownMode=ShutdownMode.OnExplicitShutdown;
@@ -45,9 +74,8 @@ public partial class App : Application
         ShutdownMode=ShutdownMode.OnExplicitShutdown;
         try
         {
-            await ConnectionProfile.Load();
             ShutdownMode=ShutdownMode.OnMainWindowClose;
-            var window=new MainWindow{options=prefs,resumeAfterUpdate=restart?.Chat};
+            var window=new MainWindow{needsProfile=true,options=prefs,resumeAfterUpdate=restart?.Chat};
             window.Show();
             restart?.WindowReady();
             _=window.CheckForUpdatesAsync();

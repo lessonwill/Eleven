@@ -1,6 +1,6 @@
 # Eleven
 
-**Windows desktop client for Claude Code over SSH** · **通过 SSH 使用远程 Claude Code 的 Windows 桌面客户端**
+**Eleven for Windows · Codex / ChatGPT / Claude Code / Claude**
 
 [简体中文](#zh) · [English](#en) · [GitHub Releases](https://github.com/lessonwill/Eleven/releases/latest) · [MIT](LICENSE)
 
@@ -37,6 +37,24 @@ Windows 桌面客户端，通过 OpenSSH 使用 Linux 服务器上的 Claude Cod
 5. 默认 SSH 别名为 `11`，未设置主目录时从服务器读取 `$HOME`。如需自定义别名、主目录或 UNC 映射，在 `%LOCALAPPDATA%\Eleven\connection.json` 保存修改后的 [示例配置](connection.example.json)。未配置网络共享时可通过 SSH 访问。配置中只放别名和路径，不要写入密码、令牌或私钥。
 
 文中和界面中的“11”指所配置的服务器。切换服务器前请备份并分开保存本机历史，避免将对话和路径发送到其他主机。以下测试和界面说明基于已验证的 CLI 版本，实际菜单可能因版本而异。
+
+## 四个入口
+
+使用窗口顶部的 **Codex、ChatGPT、Claude Code、Claude** 切换。两个 CLI 只在 11 上运行，Windows 通过 OpenSSH 连接。网页使用 Microsoft Edge WebView2，分别登录，切换时保留当前页面。两个服务器入口的输入框和会话列表彼此独立。
+
+### Codex
+
+在 11 上为 SSH 用户安装并登录 Codex CLI。确保非交互 SSH 命令能找到 `codex`，并支持 `codex app-server --listen stdio://`。首次选择 Codex 时连接，不需要在服务器开放端口。左侧可搜索已加载的会话标题和目录、加载更多、继续已有会话。打开历史会话时显示最近 60 轮，继续发送时使用原线程。
+
+新会话可在底部更换 Linux 工作目录。右上角选择模型。输入 `/` 筛选命令，方向键选择，Tab 补全，Enter 执行。支持 `/new`、`/resume`、`/model`、`/status` 和 `/help`。Enter 发送，Shift+Enter 换行。可粘贴图片或选择文件，每次最多 8 个，每个不超过 5 MiB，合计 16 MiB。图片作为图像输入发送，其他附件上传到服务器用户主目录下独立的 `eleven-*` 文件夹，按需自行清理。
+
+Codex 以只读沙箱、按需授权启动。收到文件或命令审批时请检查内容后再决定是否单次允许。点击停止可中断当前轮次。断线后点击刷新重连，从历史继续；不会自动重发消息。Codex 与 Claude Code 的命令和权限设置各自独立。
+
+### ChatGPT 和 Claude 网页版
+
+在 **Claude Code → ⚙ → 网页版代理** 或任一网页右上角设置可信 HTTP 代理主机名或 IPv4 地址和端口。默认值为 `127.0.0.1:3128`。代理配置保存在 `%LOCALAPPDATA%\Eleven\web-proxy.json`，网页资料分别在同目录下的 `ChatGPTWeb` 和 `ClaudeWeb`。修改代理会重新加载网页，请先保存网页草稿。
+
+打开、切回或刷新网页前，Eleven 会通过代理请求到 `chatgpt.com:443` 或 `claude.ai:443` 的 CONNECT 隧道并验证 TLS。失败即停止，不设置直连后备线路。限制外部导航和弹窗，部分登录方式可能受网站限制。网页代理不改变 11 上的 CLI 网络设置、Code 会话外部链接、GitHub 更新检查或 Windows 系统代理。
 
 ## 界面语言
 
@@ -180,6 +198,24 @@ Eleven connects a Windows desktop to Claude Code running on a Linux server over 
 6. Start Eleven from the Start menu or run the extracted `Eleven.exe`. Setup installs to `%LOCALAPPDATA%\Programs\Eleven`. Close the app before upgrading or uninstalling. Uninstall through Windows Settings → Installed apps. Both editions use the same local data directory, which remains after uninstall.
 
 “11” in the interface refers to the configured server. Back up and separate local history before switching servers to avoid sending a conversation or path to a different host.
+
+### Four modes
+
+Use the title bar to switch between **Codex**, **ChatGPT**, **Claude Code** and **Claude**. The two CLIs run on the SSH server with separate conversation lists and drafts. The two websites have independent Microsoft Edge WebView2 profiles and retain their pages when switching.
+
+#### Codex on the SSH server
+
+Install and sign in to Codex CLI on the server. The non-interactive SSH environment must support `codex app-server --listen stdio://`. Eleven opens the SSH channel on the first visit without exposing a server port. Search loaded threads by title or directory, load more or resume a thread. The view displays the latest 60 turns and sends follow-ups to the original thread.
+
+Choose a Linux working directory for a new thread and select a model from the header. Type `/` for commands, use the arrow keys to select, Tab to complete and Enter to run. Available commands are `/new`, `/resume`, `/model`, `/status` and `/help`. Enter sends a message and Shift+Enter inserts a line break. Paste images or attach up to eight files of 5 MiB each, 16 MiB total. Images use image input. Other files remain in a private `eleven-*` folder under your remote home until you remove them.
+
+Codex uses a read-only sandbox with on-request approval. Review commands and file requests before granting one-time access. Stop interrupts the current turn. After a disconnect, refresh and resume from history. Messages are not automatically resent.
+
+#### ChatGPT and Claude Web
+
+Configure a trusted HTTP proxy hostname or IPv4 address and port under **Claude Code → ⚙ → Web proxy** or at the top right of either website. The default is `127.0.0.1:3128`. Eleven stores this setting in `%LOCALAPPDATA%\Eleven\web-proxy.json` beside the `ChatGPTWeb` and `ClaudeWeb` profiles. Save web drafts before changing the proxy.
+
+Before opening, returning to or refreshing a site, Eleven checks a CONNECT tunnel and TLS to `chatgpt.com:443` or `claude.ai:443` through the proxy. Failed checks block navigation. No direct fallback is configured. External navigation and popups are restricted, so some sign-in flows may be unavailable. The web proxy does not change server-side CLI networking, external Code chat links, GitHub update checks or Windows proxy settings.
 
 ### Interface language
 

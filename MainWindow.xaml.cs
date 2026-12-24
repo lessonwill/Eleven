@@ -37,21 +37,27 @@ public partial class MainWindow : Window
             if(updateHandoff && !updateCommitted){e.Cancel=true;return;}
             catalogCancel?.Cancel();
             if(Interaction.Visibility==Visibility.Visible)active?.Cancel();
+            StopCodex();
+            StopWeb();
             StopDesktop();
-            if(!updateCommitted)Save();
+            if(!updateCommitted && !needsProfile)Save();
         };
         PreviewMouseDown+=(_,e)=>{
-            if(!Suggestions.IsMouseOver && !Prompt.IsMouseOver)HideSettings();
+            if(codeMode && !Suggestions.IsMouseOver && !Prompt.IsMouseOver)HideSettings();
         };
-        Loaded+=(_,_)=>{
-            try
-            {
-                if(File.Exists(LogFile)) chats=JsonSerializer.Deserialize<List<Chat>>(File.ReadAllText(LogFile))??[];
-            }
-            catch(Exception ex){saving=false;Notice.Text=L("无法读取历史，已暂停保存。", "Could not read history. Saving is paused. ")+ex.Message;}
-            SelectChat(chats.FirstOrDefault(c=>c.Id==resumeAfterUpdate)??new());
-            Check();StartDesktop();
-        };
+        Loaded+=(_,_)=>{if(!webTest)StartCode();};
+    }
+    async void StartCode()
+    {
+        if(needsProfile && !await PrepareCode())return;
+        if(closing)return;
+        try
+        {
+            if(File.Exists(LogFile)) chats=JsonSerializer.Deserialize<List<Chat>>(File.ReadAllText(LogFile))??[];
+        }
+        catch(Exception ex){saving=false;Notice.Text=L("无法读取历史，已暂停保存。", "Could not read history. Saving is paused. ")+ex.Message;}
+        SelectChat(chats.FirstOrDefault(c=>c.Id==resumeAfterUpdate)??new());
+        Check();StartDesktop();
     }
     void Save()
     {
@@ -59,7 +65,7 @@ public partial class MainWindow : Window
     }
     bool TrySaveHistory()
     {
-        if(!saving || !IsLoaded)return false;
+        if(needsProfile || !saving || !IsLoaded)return false;
         try
         {
             Directory.CreateDirectory(Links.DataDir);
@@ -298,6 +304,7 @@ public partial class MainWindow : Window
     }
     void WindowKey(object sender,KeyEventArgs e)
     {
+        if(!codeMode || needsProfile)return;
         if(ToolKey(e))return;
         if(Interaction.Visibility==Visibility.Visible){InteractionKey(e);return;}
         if(e.Key==Key.Escape && ChoiceKey(e.Key)){e.Handled=true;return;}

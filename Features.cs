@@ -67,12 +67,12 @@ public partial class MainWindow
     }
     void DragFiles(object sender,DragEventArgs e)
     {
-        if(!e.Data.GetDataPresent(DataFormats.FileDrop))return;
+        if(!codeMode || !e.Data.GetDataPresent(DataFormats.FileDrop))return;
         e.Effects=Upload.IsEnabled?DragDropEffects.Copy:DragDropEffects.None;e.Handled=true;
     }
     void DropFiles(object sender,DragEventArgs e)
     {
-        if(e.Data.GetData(DataFormats.FileDrop) is not string[] paths)return;
+        if(!codeMode || e.Data.GetData(DataFormats.FileDrop) is not string[] paths)return;
         e.Handled=true;
         if(Upload.IsEnabled)AddFiles(paths);
     }
